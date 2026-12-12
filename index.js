@@ -106,6 +106,9 @@ function defaultToggles() {
     lastCatalog: [], catalogAt: 0,
     mode: null, pollIntervalMs: null, activeProfileId: null,
     autoCheckIn: false, lastAutoCheckInDate: null,
+    // 推理档位探测结果：{ [modelKey]: { validation, efforts, at, requests?, detail? } }。
+    // 只记上游亲口验证过的拼写，绝不编造档位。
+    reasoningProbe: {},
     manualCookiesCipher: null, manualCookiesAt: 0, manualCookieNames: [], authSource: null,
     originPolicy: null,
   };
@@ -132,6 +135,18 @@ function loadToggles() {
       activeProfileId: typeof raw.activeProfileId === "string" ? raw.activeProfileId : null,
       autoCheckIn: raw.autoCheckIn === true,
       lastAutoCheckInDate: typeof raw.lastAutoCheckInDate === "string" ? raw.lastAutoCheckInDate : null,
+      // 推理档位探测：只接受「普通对象」，逐条过滤成安全形状（不把响应体/凭据带进来）。
+      reasoningProbe: raw.reasoningProbe && typeof raw.reasoningProbe === "object" && !Array.isArray(raw.reasoningProbe)
+        ? Object.fromEntries(Object.entries(raw.reasoningProbe)
+          .filter(([, v]) => v && typeof v === "object" && !Array.isArray(v))
+          .map(([k, v]) => [k, {
+            validation: ["validating", "non-validating", "unknown"].includes(v.validation) ? v.validation : "unknown",
+            efforts: Array.isArray(v.efforts) ? v.efforts.filter(e => typeof e === "string") : [],
+            at: Number(v.at) || 0,
+            ...(Number.isFinite(v.requests) ? { requests: v.requests } : {}),
+            ...(typeof v.detail === "string" ? { detail: v.detail.slice(0, 200) } : {}),
+          }]))
+        : {},
       // 手动导入的 Cookie：只存密文与元信息。明文不落盘、不进 snapshot、不进日志。
       manualCookiesCipher: typeof raw.manualCookiesCipher === "string" ? raw.manualCookiesCipher : null,
       manualCookiesAt: Number(raw.manualCookiesAt) || 0,
@@ -145,7 +160,7 @@ function loadToggles() {
 
 /** 只比用户真正会改的那几项 —— lastCatalog 之类缓存不参与"是否落盘"的判定。 */
 const COMMITTED_KEYS = ["disabledModels", "routerEnabled", "imageInput", "displayNames",
-  "mode", "pollIntervalMs", "activeProfileId", "autoCheckIn",
+  "mode", "pollIntervalMs", "activeProfileId", "autoCheckIn", "reasoningProbe",
   "manualCookiesCipher", "manualCookieNames", "authSource", "originPolicy"];
 
 function saveToggles(toggles) {
@@ -190,6 +205,99 @@ function saveToggles(toggles) {
   } catch (error) {
     return fail(error?.message ?? String(error));
   }
+}
+
+/* ---------------------------------------------------------------- 推理档位探测 */
+// 抄 WorkBuddy 的探测**算法**（不是代码）：baseline → sentinel → 逐档位。
+// 结果是对上游行为的观察，不是能力承诺：全通过只说明上游接受了这些拼写。
+const PROBE_EFFORT_CANDIDATES = ["low", "medium", "high", "xhigh", "max"]; // 已按低→高
+const PROBE_TIMEOUT_MS = 30_000;
+// CN 端点实测的「effort 值不被接受」拒绝码；只有 baseline 已证明同一请求能 200 时才可据此归因。
+const INVALID_EFFORT_CODES = new Set(["invalid_reasoning_effort", "invalid_parameter_value"]);
+
+function probeSentinel() {
+  return `probe_sentinel_${crypto.randomBytes(12).toString("hex")}`;
+}
+function probeIsEffortRejection(a) {
+  return a.status === 400 && a.errorCode !== undefined && INVALID_EFFORT_CODES.has(a.errorCode);
+}
+function probeIsAcceptance(a) {
+  return a.status === 200 && a.streamed;
+}
+function probeUnknownReason(stage, a) {
+  const code = a.errorCode === undefined ? "" : ` (${a.errorCode})`;
+  const detail = a.detail === undefined ? "" : `: ${a.detail}`;
+  return `${stage} status ${a.status}${code}${detail}`;
+}
+function probeErrorCodeOf(text) {
+  try {
+    const parsed = JSON.parse(text);
+    const ext = parsed?.extError;
+    if (ext && typeof ext === "object" && !Array.isArray(ext) && typeof ext.code === "string") {
+      return { errorCode: ext.code, detail: ext.code };
+    }
+  } catch { /* 非 JSON 错误体，退回正文摘要 */ }
+  return { detail: String(text ?? "").slice(0, 200) };
+}
+/** 只要读到第一块带 `data:` 的流就算成功；读不到/提前结束都算没流，空 200 不是证据。 */
+async function probeReadFirstEvent(response) {
+  const body = response.body;
+  if (!body || typeof body.getReader !== "function") return false;
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) return false;
+      if (decoder.decode(value, { stream: true }).includes("data:")) return true;
+    }
+  } catch {
+    return false;
+  } finally {
+    await reader.cancel().catch(() => {});
+  }
+}
+/**
+ * 对单个模型执行探测。`send(effort, signal)` 返回 {status,streamed,errorCode?,detail?}。
+ * candidates/timeoutMs 可注入以便离线测试；生产用默认固定顺序（低→高）。
+ */
+async function probeModelReasoning({ send, candidates = PROBE_EFFORT_CANDIDATES, timeoutMs = PROBE_TIMEOUT_MS, onAttempt }) {
+  let requests = 0;
+  const attempt = async (effort) => {
+    requests += 1;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    let r;
+    try {
+      r = await send(effort, controller.signal);
+    } catch (error) {
+      r = { status: 0, streamed: false, detail: `transport error: ${String(error)}` };
+    } finally {
+      clearTimeout(timer);
+    }
+    onAttempt?.(r);
+    return r;
+  };
+  // 1. baseline：证明模型/凭据/请求形状本身可用，否则后面的拒绝无从归因。
+  const baseline = await attempt(undefined);
+  if (!probeIsAcceptance(baseline)) {
+    return { validation: "unknown", efforts: [], requests, detail: probeUnknownReason("baseline", baseline) };
+  }
+  // 2. sentinel：随机不可能命中的值。若也 200，说明上游根本不校验这个字段，逐档结果全是假阳性。
+  const sentinel = await attempt(probeSentinel());
+  if (probeIsAcceptance(sentinel)) return { validation: "non-validating", efforts: [], requests };
+  if (!probeIsEffortRejection(sentinel)) {
+    return { validation: "unknown", efforts: [], requests, detail: probeUnknownReason("sentinel", sentinel) };
+  }
+  // 3. 逐档位：接受→收入，明确拒绝→跳过，其它→unknown（不再下结论）。
+  const efforts = [];
+  for (const effort of candidates) {
+    const r = await attempt(effort);
+    if (probeIsAcceptance(r)) { efforts.push(effort); continue; }
+    if (probeIsEffortRejection(r)) continue;
+    return { validation: "unknown", efforts: [], requests, detail: probeUnknownReason(`level ${effort}`, r) };
+  }
+  return { validation: "validating", efforts, requests };
 }
 
 /**
@@ -448,6 +556,9 @@ export function apply(ctx, config = {}) {
         // 上游目录原样带出来的推理模式标记（如 thinking.mode），没给就是 null。
         // 只做展示，不伪装成「可选档位」——个人版没有公开的切换接口。
         thinkingMode: m.thinkingMode ?? null,
+        // 真实探测到的推理档位（validating=上游确实验证了 reasoning_effort）。
+        // 这是观察结果，不是能力承诺；仅作展示，是否暴露给 DSH 由 adapter.resolveModel 决定。
+        reasoningProbe: toggles.reasoningProbe?.[m.key] ?? null,
         catalogImageInput: m.imageInput === true,
         imageInput: toggles.imageInput[m.key] ?? m.imageInput ?? false,
         isRouter: upstream.isAutoRouterModel(m.key),
@@ -841,6 +952,102 @@ export function apply(ctx, config = {}) {
     return claimInflight;
   }
 
+  /**
+   * 推理档位探测：对真实网关发最小 chat/completions 请求，观察上游是否验证
+   * `reasoning_effort`，并把结果写进 toggles.reasoningProbe 落盘。
+   * 凭据走 liveState（和对话同一通道：网关 token 或本地端口），401 会作废 token，
+   * 这里不替用户自动重试两次 —— 只返回明确的中文错误，绝不把 unknown 伪装成成功。
+   */
+  async function probeReasoningAction({ key, model }) {
+    const keyName = typeof key === "string" && key ? key : (typeof model === "string" ? model : null);
+    if (!keyName) return { ok: false, error: "缺少模型 key" };
+    const known = modelViews();
+    const match = known.find(m => m.key === keyName)
+      ?? known.find(m => m.upstreamId === keyName || m.realModel === keyName);
+    if (!match) return { ok: false, error: `目录里没有「${keyName.slice(0, 40)}」这个模型，探测没有发起` };
+
+    // 现读通道：baseURL/authHeader 必须和对话一致，否则探的不是一个端点。
+    let state;
+    try {
+      state = await getState({ awaitChannel: true });
+    } catch (error) {
+      return { ok: false, error: `拿不到通道信息，探测没有发起：${tidyText(String(error?.message ?? error)).slice(0, 160)}` };
+    }
+    if (!state.baseURL) return { ok: false, error: "本机没有可用的百度搭子登录态（网关地址取不到），探测没有发起" };
+    if (state.channelKind === "local" && !state.port) {
+      return { ok: false, error: "本地代理通道没有端口，探测没有发起（请先在搭子 App 里开启本地服务）" };
+    }
+
+    const endpoint = `${String(state.baseURL).replace(/\/$/, "")}/chat/completions`;
+    const headers = {
+      "Content-Type": "application/json",
+      Accept: "text/event-stream",
+      ...(state.authHeader ?? {}),
+    };
+    // 探测用目录里的 key（adapter 发请求时也直接用 key），不猜真实路由名。
+    const wireModel = match.key;
+
+    const send = async (effort, signal) => {
+      const payload = {
+        model: wireModel,
+        stream: true,
+        messages: [{ role: "user", content: "hi" }],
+        max_tokens: 8,
+        temperature: 0,
+      };
+      if (effort !== undefined) payload.reasoning_effort = effort;
+      let res;
+      try {
+        res = await fetch(endpoint, {
+          method: "POST", headers, body: JSON.stringify(payload), signal,
+        });
+      } catch (error) {
+        return { status: 0, streamed: false, detail: `transport error: ${String(error)}` };
+      }
+      if (!res.ok) {
+        const text = await res.text().catch(() => "");
+        return { status: res.status, streamed: false, ...probeErrorCodeOf(text) };
+      }
+      return { status: res.status, streamed: await probeReadFirstEvent(res) };
+    };
+
+    // 401 = 凭据失效：作废 token，明确报错，不写成 unknown 成功。
+    let tokenStale = false;
+    const wrappedSend = async (effort, signal) => {
+      const r = await send(effort, signal);
+      if (r.status === 401) {
+        tokenStale = true;
+        runtime.channel?.gateway?.invalidate?.();
+        runtime.channelAt = 0;
+      }
+      return r;
+    };
+
+    let result;
+    try {
+      result = await probeModelReasoning({ send: wrappedSend });
+    } catch (error) {
+      return { ok: false, error: `探测过程异常：${tidyText(String(error?.message ?? error)).slice(0, 160)}` };
+    }
+    if (tokenStale) {
+      return { ok: false, error: "百度搭子网关的登录态已失效，已作废让下次请求重取 —— 请在搭子 App 里重新登录后再探测" };
+    }
+
+    const record = {
+      validation: result.validation,
+      efforts: Array.isArray(result.efforts) ? result.efforts.filter(e => typeof e === "string") : [],
+      at: Date.now(),
+      requests: result.requests ?? 0,
+    };
+    if (typeof result.detail === "string") record.detail = result.detail.slice(0, 200);
+    toggles.reasoningProbe = toggles.reasoningProbe ?? {};
+    toggles.reasoningProbe[match.key] = record;
+    const saved = saveToggles(toggles);
+    if (!saved.ok) ctx.logger.warn(`dsh-baidu-dazi-connect: 推理档位探测结果没存下（${saved.error}），本次只在内存里`);
+    ctx.emit("llm/models-updated", PROVIDER_ID);
+    return { ok: true, state: await snapshot(), result: record };
+  }
+
   /** 勾选 / 图片开关 / 显示名覆盖：点一下即生效并落盘。 */
   function setModelFlags({ key, enabled, imageInput, displayName }) {
     if (typeof key !== "string" || !key) return { ok: false, error: "缺 key" };
@@ -1011,6 +1218,7 @@ export function apply(ctx, config = {}) {
     toggles.routerEnabled = [];
     toggles.autoCheckIn = false;
     toggles.lastAutoCheckInDate = null;
+    toggles.reasoningProbe = {};
     const saved = saveToggles(toggles);
     return { ok: saved.ok, error: saved.ok ? null : saved.error, file: saved.file };
   }
@@ -1342,6 +1550,13 @@ export function apply(ctx, config = {}) {
             return write(200, r.ok
               ? { ok: true, granted: r.granted, accepted: r.accepted, claimed: r.claimed,
                   already: r.already, note: r.note, state: await snapshot() }
+              : { ok: false, error: r.error });
+          }
+          if (body.action === "probeReasoning") {
+            // 探测会真实发几次最小请求，消耗少量积分；界面须标注。
+            const r = await probeReasoningAction({ key: body.key, model: body.model });
+            return write(200, r.ok
+              ? { ok: true, state: r.state, result: r.result }
               : { ok: false, error: r.error });
           }
           if (body.action === "knobs") {

@@ -1,5 +1,14 @@
 # 更新记录
 
+## 0.9.28
+
+把上一版标注为「个人版没有、不造假按钮」的推理强度改成**真实探测后暴露**——探测结果是观察，不是能力承诺：
+
+- 新增同源 action `probeReasoning`（参数 `key` 或 `model`）：对用户选中的模型发最小 `chat/completions` 请求，照 WorkBuddy 的算法走 baseline → sentinel → 逐档位三步，只有上游**确实验证** `reasoning_effort` 且给出接受的拼写时才记为 `validating`。拒绝码只认 CN 端点实测的 `invalid_reasoning_effort` / `invalid_parameter_value`；baseline 失败、空 200、哨兵被接受、逐档途中出现非拒绝错误一律 `unknown`，不拿半截结果冒充能力。**探测会消耗少量积分，界面须标注。** 凭据失效（401）时明确报错并作废 token，不把 unknown 伪装成成功。
+- 探测结果按模型落进状态文件的 `toggles.reasoningProbe`（`{validation,efforts,at,requests?,detail?}`），随快照的 `models[].reasoningProbe` 暴露；`adapter.resolveModel` 仅对 `validating` 的模型返回 `reasoning:{efforts,defaultEffort}`（efforts 低→高、defaultEffort 取最低档），`adapter.open` 把宿主传回的 `reasoningEffort` 原样透传为 `reasoning_effort`。没有探测结果就不声明任何档位——不编造的底线不变。
+- 新增离线算法单测 `tests/reasoning-probe.test.mjs`，覆盖 baseline / sentinel / 全接受 / 部分拒绝 / 中途异常 / 拒绝码边界 / SSE 首帧判定。全量回归 21 项通过。
+- 每日签到（手动 `claim` + 自动 `autoCheckIn`）逻辑经复核已满足：开关持久化、跨天可再领、同日不重复、单飞去重、读数核实到账；本次未改动其行为，仅确认。
+
 ## 0.9.27
 
 设置页向 `dsh-connect-workbuddy` 的分栏结构对齐，并把参照产品里有、但搭子个人版确实没有的能力**当面标注**，而不是编造：

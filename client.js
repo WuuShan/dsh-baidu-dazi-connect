@@ -8,7 +8,7 @@
  *     但只放搭子真有的能力 —— 上游没给的倍率、我们没有的账号池自动换号，一律不做。
  *
  * 实践规则（照 DSH 插件实践）：不 require 任何 Harness 客户端包，markup/CSS 自带；
- * 颜色走 --dsh-alias-* 并有兜底值；浮层 portal 到 document.body；不碰别人的 DOM。
+ * 颜色走 DSH 现行主题变量 --dsw-alias-*（见 client Theme token 清单）并有兜底值；浮层 portal 到 document.body；不碰别人的 DOM。
  * 数据全部来自插件自己的同源接口 /api/dumate/state，写操作走 /api/dumate/action。
  */
 window.__ModuleLoader__.load({
@@ -77,7 +77,7 @@ window.__ModuleLoader__.load({
         "credits.bonus.signed": "今日已签到",
         "credits.bonus.unsigned": "今日未签到",
         "credits.bonus.claim": "领取今日签到",
-        "credits.bonus.note": "签到会真实领取上游积分，一天一次；只有点这个按钮（或显式调用 dazi_claim_checkin）才会发生。",
+        "credits.bonus.note": "签到会真实领取上游积分，一天一次；可点此按钮，也可在「能力」栏开启每天自动签到。",
         "credits.recent": "近 7 天消耗明细",
         "credits.refresh": "刷新",
         "models.hint": "勾选是即时生效的（不落「草稿」）：关掉的路由不会出现在模型选择器里。上下文窗口与图片能力都取自上游目录原值，插件不改。",
@@ -93,7 +93,14 @@ window.__ModuleLoader__.load({
         "models.realHint": "显示名 = 上游说的真实模型名 + 括号里中转站返回的 id。真实名只在这台机器真发过一次请求之后才知道（来自响应头），在那之前先显示 id 原文。",
         "models.observed": "探测时间",
         "models.thinking": "推理能力",
-        "models.thinking.note": "来自上游目录的 thinking.mode 原值；不等于可选档位 —— 个人版没有公开的切换接口。",
+        "models.thinking.note": "来自上游目录的 thinking.mode 原值；可选档位要靠下面的「检测」真实探测才知道。",
+        "models.probe": "检测推理档位",
+        "models.probing": "检测中…",
+        "models.probe.note": "检测会向该模型发送少量真实请求（按当前账号扣少量积分），宿主据此开放可选档位；只记录上游确实接受的档位，不编造。",
+        "models.probe.validating": "可用档位",
+        "models.probe.nonvalidating": "上游不接受档位参数",
+        "models.probe.unknown": "未能确定（通道不可用或上游报错）",
+        "models.probe.at": "检测于",
         "models.ratio.note": "个人版上游目录不提供逐模型积分倍率，插件不显示、也不编造。",
         "models.recommend": "推荐（按后端去重）",
         "models.recommendNote": "每个互不相同的后端只留一行（实测 glm-5、ernie-4.5-turbo-vl-32k、qwen2.5-vl-32b-instruct、deepseek-v4-flash-0731、deepseek-v41-flash 落的是同一个模型，全开着就是五个名字不同、行为一样的行）；同组留上下文窗口最大的，自动路由档位一律关。",
@@ -169,7 +176,7 @@ window.__ModuleLoader__.load({
         "status.missing.title": "个人版没有的能力",
         "status.missing.multiconfig": "多配置档位切换（个人版只有当前登录账号这一档）",
         "status.missing.autorenew": "自动续费/套餐档位管理（需到搭子 App 或控制台）",
-        "status.missing.reasoning": "可选的推理强度档位（仅检测上游标记，不提供开关）",
+        "status.missing.reasoning": "可选的推理强度档位（现在可在「上下文窗口」栏对每个模型真实检测）",
         "status.missing.admin": "账号管理员/多成员管理（个人版不适用）",
         "status.missing.verbose": "完整逐条用量流水（插件只展示近 7 天聚合与签到汇总）",
         "panel.daysLeft": "天",
@@ -234,7 +241,7 @@ window.__ModuleLoader__.load({
         "credits.bonus.signed": "Checked in today",
         "credits.bonus.unsigned": "Not checked in today",
         "credits.bonus.claim": "Claim daily check-in",
-        "credits.bonus.note": "Claiming really grants upstream credits, once a day; it only happens when you press this (or call dazi_claim_checkin).",
+        "credits.bonus.note": "Claiming really grants upstream credits, once a day; press the button, or enable daily auto check-in in the Capabilities tab.",
         "credits.recent": "Last 7 days of spend",
         "credits.refresh": "Refresh",
         "models.hint": "Toggles apply immediately: a disabled route disappears from the picker. Context windows and image capability come straight from the upstream catalog.",
@@ -250,7 +257,14 @@ window.__ModuleLoader__.load({
         "models.realHint": "Name = the real model the upstream reported, plus the relay's own id in parentheses. The real name is only known after this machine has actually sent one request (it comes from a response header); until then the id stands alone.",
         "models.observed": "Observed",
         "models.thinking": "Reasoning",
-        "models.thinking.note": "Raw thinking.mode from the upstream catalog; not a selectable tier — the personal edition exposes no switch.",
+        "models.thinking.note": "Raw thinking.mode from the upstream catalog; selectable tiers must be discovered with the real probe below.",
+        "models.probe": "Probe tiers",
+        "models.probing": "Probing…",
+        "models.probe.note": "Probing sends a few small real requests to that model (a few credits are charged to the current account); the host then enables the tiers the upstream actually accepts. Nothing is invented.",
+        "models.probe.validating": "Accepted tiers",
+        "models.probe.nonvalidating": "Upstream ignores tier parameter",
+        "models.probe.unknown": "Undetermined (channel unavailable or upstream error)",
+        "models.probe.at": "Probed at",
         "models.ratio.note": "The personal-edition catalog publishes no per-model credit multiplier; none is shown or invented.",
         "models.recommend": "Recommended (dedupe by backend)",
         "models.recommendNote": "Keeps one row per distinct backend — five ids (glm-5, ernie-4.5-turbo-vl-32k, qwen2.5-vl-32b-instruct, deepseek-v4-flash-0731, deepseek-v41-flash) measurably serve the same model, so enabling all five just gives the picker five differently named copies of one row. Within a group the largest context window wins; auto-routing tiers stay off.",
@@ -325,7 +339,7 @@ window.__ModuleLoader__.load({
         "status.missing.title": "Not in the personal edition",
         "status.missing.multiconfig": "Multiple configuration profiles (only the signed-in account exists)",
         "status.missing.autorenew": "Auto-renew / plan-tier management (use the DuMate app or console)",
-        "status.missing.reasoning": "Selectable reasoning-intensity tiers (only the upstream flag is detected)",
+        "status.missing.reasoning": "Selectable reasoning-intensity tiers (you can now probe each model in the Context windows tab)",
         "status.missing.admin": "Account admin / multi-member management (N/A for personal)",
         "status.missing.verbose": "Full per-call usage log (only 7-day aggregates and check-in totals are shown)",
         "panel.daysLeft": "d",
@@ -358,30 +372,30 @@ window.__ModuleLoader__.load({
       pill: {
         display: "inline-flex", alignItems: "center", gap: 6,
         height: 24, padding: "0 9px", borderRadius: 999,
-        border: "1px solid var(--dsh-alias-border, rgba(128,128,128,.35))",
-        background: "var(--dsh-alias-surface, rgba(128,128,128,.08))",
-        color: "var(--dsh-alias-text, inherit)",
+        border: "1px solid var(--dsw-alias-border-l2, rgba(128,128,128,.35))",
+        background: "var(--dsw-alias-bg-layer-1, rgba(128,128,128,.08))",
+        color: "var(--dsw-alias-label-primary, inherit)",
         fontSize: 12, lineHeight: "22px", cursor: "pointer", whiteSpace: "nowrap",
       },
-      dot: ok => ({ width: 7, height: 7, borderRadius: "50%", background: ok ? "var(--dsh-alias-success, #2ea36b)" : "var(--dsh-alias-warning, #d8a13a)" }),
+      dot: ok => ({ width: 7, height: 7, borderRadius: "50%", background: ok ? "var(--dsw-alias-state-success-primary, #2ea36b)" : "var(--dsw-alias-state-warn-primary, #d8a13a)" }),
       mask: { position: "fixed", inset: 0, zIndex: 1200, background: "rgba(0,0,0,.28)", display: "flex", alignItems: "center", justifyContent: "center" },
       card: {
         width: "min(560px, 92vw)", maxHeight: "82vh", overflowY: "auto",
-        background: "var(--dsh-alias-elevated, #fff)", color: "var(--dsh-alias-text, #222)",
-        border: "1px solid var(--dsh-alias-border, rgba(128,128,128,.3))",
+        background: "var(--dsw-alias-bg-overlay, #fff)", color: "var(--dsw-alias-label-primary, #222)",
+        border: "1px solid var(--dsw-alias-border-l2, rgba(128,128,128,.3))",
         borderRadius: 12, padding: "14px 16px", fontSize: 13, lineHeight: 1.5, boxShadow: "0 18px 48px rgba(0,0,0,.24)",
       },
-      page: { fontSize: 13, lineHeight: 1.55, color: "var(--dsh-alias-text, #222)", maxWidth: 760, padding: "4px 2px 24px" },
+      page: { fontSize: 13, lineHeight: 1.55, color: "var(--dsw-alias-label-primary, #222)", maxWidth: 760, padding: "4px 2px 24px" },
       h1: { fontSize: 17, fontWeight: 700, margin: "2px 0 6px" },
       sub: { fontSize: 12, opacity: .72, margin: "0 0 14px" },
-      tabs: { display: "flex", gap: 18, borderBottom: "1px solid var(--dsh-alias-border, rgba(128,128,128,.28))", marginBottom: 14 },
+      tabs: { display: "flex", gap: 18, borderBottom: "1px solid var(--dsw-alias-border-l2, rgba(128,128,128,.28))", marginBottom: 14 },
       tab: active => ({
         padding: "6px 2px 8px", cursor: "pointer", fontSize: 13, fontWeight: active ? 650 : 450,
-        color: active ? "var(--dsh-alias-text, #222)" : "var(--dsh-alias-text-muted, rgba(128,128,128,.85))",
-        borderBottom: active ? "2px solid var(--dsh-alias-accent, #3b82f6)" : "2px solid transparent",
+        color: active ? "var(--dsw-alias-label-primary, #222)" : "var(--dsw-alias-label-secondary, rgba(128,128,128,.85))",
+        borderBottom: active ? "2px solid var(--dsw-alias-brand-primary, #3b82f6)" : "2px solid transparent",
         marginBottom: -1,
       }),
-      section: { border: "1px solid var(--dsh-alias-border, rgba(128,128,128,.28))", borderRadius: 10, padding: "12px 14px", marginBottom: 12 },
+      section: { border: "1px solid var(--dsw-alias-border-l2, rgba(128,128,128,.28))", borderRadius: 10, padding: "12px 14px", marginBottom: 12 },
       sectionTitle: { fontWeight: 650, marginBottom: 4 },
       hint: { fontSize: 11.5, opacity: .7, margin: "2px 0 10px" },
       row: { display: "flex", justifyContent: "space-between", gap: 12, padding: "3px 0" },
@@ -389,19 +403,21 @@ window.__ModuleLoader__.load({
       big: { fontSize: 22, fontWeight: 700, letterSpacing: ".2px" },
       btn: {
         height: 26, padding: "0 12px", borderRadius: 7, cursor: "pointer", fontSize: 12,
-        border: "1px solid var(--dsh-alias-border, rgba(128,128,128,.35))",
-        background: "var(--dsh-alias-surface, rgba(128,128,128,.08))", color: "var(--dsh-alias-text, inherit)",
+        border: "1px solid var(--dsw-alias-border-l2, rgba(128,128,128,.35))",
+        background: "var(--dsw-alias-bg-layer-1, rgba(128,128,128,.08))", color: "var(--dsw-alias-label-primary, inherit)",
       },
-      btnPrimary: { height: 26, padding: "0 12px", borderRadius: 7, cursor: "pointer", fontSize: 12, border: "1px solid transparent", background: "var(--dsh-alias-accent, #3b82f6)", color: "#fff" },
+      // 文字色必须用 brand-primary-invert：DSH 暗色主题的 brand-primary 近白(#f9fafb)，
+      // 写死 #fff 会白底白字。invert token 与主色成对，明暗两套主题都保证可读。
+      btnPrimary: { height: 26, padding: "0 12px", borderRadius: 7, cursor: "pointer", fontSize: 12, border: "1px solid transparent", background: "var(--dsw-alias-brand-primary, #3b82f6)", color: "var(--dsw-alias-brand-primary-invert, #fff)" },
       modelRow: { display: "grid", gridTemplateColumns: "22px minmax(150px,1fr) 78px 84px 1fr", gap: 8, alignItems: "center", padding: "4px 0" },
       small: { fontSize: 11, opacity: .62 },
       mono: { fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace", fontSize: 11.5, whiteSpace: "pre-wrap", wordBreak: "break-all" },
       input: {
         height: 24, fontSize: 12, padding: "0 6px", borderRadius: 6, width: "100%",
-        border: "1px solid var(--dsh-alias-border, rgba(128,128,128,.35))",
-        background: "var(--dsh-alias-surface, rgba(128,128,128,.06))", color: "inherit",
+        border: "1px solid var(--dsw-alias-border-l2, rgba(128,128,128,.35))",
+        background: "var(--dsw-alias-bg-layer-1, rgba(128,128,128,.06))", color: "inherit",
       },
-      select: { height: 26, fontSize: 12, borderRadius: 6, padding: "0 6px", border: "1px solid var(--dsh-alias-border, rgba(128,128,128,.35))", background: "var(--dsh-alias-elevated, #fff)", color: "inherit" },
+      select: { height: 26, fontSize: 12, borderRadius: 6, padding: "0 6px", border: "1px solid var(--dsw-alias-border-l2, rgba(128,128,128,.35))", background: "var(--dsw-alias-bg-overlay, #fff)", color: "inherit" },
     };
 
     async function readState(view) {
@@ -506,7 +522,7 @@ window.__ModuleLoader__.load({
           h("div", { style: style.row }, h("span", { style: style.label }, t("status.credit.granted")), h("span", null, num(credit?.grantedTotal))),
           h("div", { style: style.row }, h("span", { style: style.label }, t("status.credit.available")), h("span", null, num(credit?.available))),
           h("div", { style: style.row }, h("span", { style: style.label }, t("status.credit.used")), h("span", null, num(credit?.usedTotal))),
-          (credit?.expiringSoon ?? []).length ? h("div", { style: { ...style.row, color: "var(--dsh-alias-warning, #b8860b)" } },
+          (credit?.expiringSoon ?? []).length ? h("div", { style: { ...style.row, color: "var(--dsw-alias-state-warn-primary, #b8860b)" } },
             h("span", { style: style.label }, t("status.credit.expiring")),
             h("span", null, credit.expiringSoon.map(p => `${num(p.remain)}（${p.daysLeft} ${t("panel.daysLeft")}）`).join("、"))) : null,
           (credit?.packages ?? []).length ? h("div", { style: { marginTop: 6 } }, credit.packages.map(p => h("div", { key: p.packageId, style: style.row },
@@ -522,7 +538,10 @@ window.__ModuleLoader__.load({
           enabledModels.map(m => h("div", { key: m.key, style: { ...style.row, flexWrap: "wrap" } },
             h("span", null, m.displayName || m.key),
             h("span", { style: style.small },
-              `${t("status.model.ctx")} ${fmtTokens(m.contextInput ?? m.context)} · ${t("status.model.thinking")} ${m.thinkingMode || "—"} · ${t("status.model.image")} ${m.imageInput ? "✓" : "—"}`))),
+              `${t("status.model.ctx")} ${fmtTokens(m.contextInput ?? m.context)} · ${t("status.model.thinking")} ${m.thinkingMode || "—"} · ${t("status.model.image")} ${m.imageInput ? "✓" : "—"}`,
+              m.reasoningProbe?.validation === "validating" && (m.reasoningProbe.efforts ?? []).length
+                ? h("div", { style: style.small }, `${t("models.probe.validating")}: ${m.reasoningProbe.efforts.join(" / ")}`)
+                : null))),
           h("div", { style: style.small }, t("models.thinking.note"))),
         h("div", { style: style.section },
           h("div", { style: style.sectionTitle }, t("status.missing.title")),
@@ -569,7 +588,7 @@ window.__ModuleLoader__.load({
                   : t("login.manualNone")}`,
             // 配置值与实际生效值不一致时，一定要说出来 —— 否则用户以为换了账号
             login?.inUse && login.inUse !== login.authSource
-              ? h("div", { style: { ...style.small, color: "var(--dsh-alias-warning, #b8860b)", marginTop: 4 } },
+              ? h("div", { style: { ...style.small, color: "var(--dsw-alias-state-warn-primary, #b8860b)", marginTop: 4 } },
                   `${t("login.inUseIs")} ${login.inUse === "app" ? t("login.inUseApp") : login.inUse === "manual" ? t("login.inUseManual") : t("cap.none")}（${t("login.configuredAs")} ${login.authSource}）`)
               : null),
           h("details", { style: { margin: "8px 0 0" } },
@@ -579,7 +598,7 @@ window.__ModuleLoader__.load({
               h("li", null, t("login.step2")),
               h("li", null, t("login.step3")),
               h("li", null, t("login.step4"))),
-            h("div", { style: { ...style.small, marginTop: 6, color: "var(--dsh-alias-warning, #b8860b)" } }, t("login.httponly"))),
+            h("div", { style: { ...style.small, marginTop: 6, color: "var(--dsw-alias-state-warn-primary, #b8860b)" } }, t("login.httponly"))),
           h("textarea", {
             style: { ...style.input, height: 62, resize: "vertical", fontFamily: "ui-monospace, Menlo, Consolas, monospace", padding: 6 },
             placeholder: t("login.placeholder"), value: paste, spellCheck: false, autoComplete: "off",
@@ -588,7 +607,7 @@ window.__ModuleLoader__.load({
           h("div", { style: { display: "flex", gap: 8, marginTop: 6, alignItems: "center", flexWrap: "wrap" } },
             h("button", { style: style.btnPrimary, disabled: busy || !paste.trim(), onClick: () => doImport() }, t("login.import")),
             login?.manual?.present ? h("button", { style: style.btn, disabled: busy, onClick: () => run({ action: "login", kind: "clear" }, false) }, t("login.clear")) : null,
-            notice ? h("span", { style: { ...style.small, color: notice.ok ? "var(--dsh-alias-success, #2ea36b)" : "var(--dsh-alias-danger, #d33)" } }, notice.text) : null),
+            notice ? h("span", { style: { ...style.small, color: notice.ok ? "var(--dsw-alias-state-success-primary, #2ea36b)" : "var(--dsw-alias-state-error-primary, #d33)" } }, notice.text) : null),
           h("div", { style: { ...style.hint, marginTop: 6 } }, t("login.storage"))),
         // ---- 账号档 ----
         h("div", { style: style.hint }, t("accounts.hint")),
@@ -601,7 +620,7 @@ window.__ModuleLoader__.load({
               h("span", { style: style.dot(p.usable) }),
               h("strong", null, p.displayName),
               p.active ? h("span", { style: style.small }, t("accounts.appactive")) : null,
-              selected ? h("span", { style: { ...style.small, color: "var(--dsh-alias-accent, #3b82f6)" } }, t("accounts.inuse")) : null,
+              selected ? h("span", { style: { ...style.small, color: "var(--dsw-alias-brand-primary, #3b82f6)" } }, t("accounts.inuse")) : null,
               h("span", { style: { flex: 1 } }),
               acc?.available !== undefined ? h("span", { style: { fontWeight: 650 } }, `${t("accounts.balance")} ${num(acc.available)}`) : null,
               acc?.bonus ? h("span", { style: style.small }, `${t("accounts.signed")} ${acc.bonus.todaySigned ? "✓" : "—"}`) : null,
@@ -609,7 +628,7 @@ window.__ModuleLoader__.load({
                 style: style.btn, disabled: busy || !p.usable,
                 onClick: () => run({ action: "knobs", activeProfileId: p.profileId }, false),
               }, t("accounts.use"))),
-            p.usable ? null : h("div", { style: { ...style.small, marginTop: 6, color: "var(--dsh-alias-danger, #d33)" } }, t("accounts.unusable")),
+            p.usable ? null : h("div", { style: { ...style.small, marginTop: 6, color: "var(--dsw-alias-state-error-primary, #d33)" } }, t("accounts.unusable")),
             acc?.error ? h("div", { style: { ...style.small, marginTop: 6 } }, acc.error) : null,
             acc?.packages?.length ? h("div", { style: { marginTop: 6 } }, acc.packages.map((q, i) => h("div", { key: i, style: style.row },
               h("span", { style: style.label }, `${q.type} / ${q.source}`),
@@ -626,7 +645,7 @@ window.__ModuleLoader__.load({
       return h("div", null,
         h("div", { style: { display: "flex", gap: 8, marginBottom: 10 } },
           h("button", { style: style.btn, disabled: busy, onClick: () => reload(false) }, t("credits.refresh"))),
-        error ? h("div", { style: { ...style.small, color: "var(--dsh-alias-danger, #d33)", marginBottom: 8 } }, `${t("common.error")}：${error}`) : null,
+        error ? h("div", { style: { ...style.small, color: "var(--dsw-alias-state-error-primary, #d33)", marginBottom: 8 } }, `${t("common.error")}：${error}`) : null,
         !credit ? h("div", { style: style.small }, t("common.loading")) : h("div", null,
           h("div", { style: style.section },
             h("div", { style: style.row }, h("span", { style: style.label }, t("panel.account")), h("span", null, credit.account || "—")),
@@ -636,12 +655,12 @@ window.__ModuleLoader__.load({
             credit.usedTotal !== undefined ? h("div", { style: style.row }, h("span", { style: style.label }, t("credits.usedTotal")), h("span", null, num(credit.usedTotal))) : null,
             h("div", { style: style.row }, h("span", { style: style.label }, t("credits.24h")), h("span", null, num(credit.consumed24h))),
             h("div", { style: style.row }, h("span", { style: style.label }, t("credits.7d")), h("span", null, num(credit.consumed7d))),
-            credit.expiringSoon?.length ? h("div", { style: { ...style.row, color: "var(--dsh-alias-warning, #b8860b)" } },
+            credit.expiringSoon?.length ? h("div", { style: { ...style.row, color: "var(--dsw-alias-state-warn-primary, #b8860b)" } },
               h("span", null, t("panel.expiringSoon")), h("span", null, credit.expiringSoon.map(p => `${num(p.remain)}（${p.daysLeft} ${t("panel.daysLeft")}）`).join("、"))) : null),
           // 余额可能不完整这件事，必须显示在余额旁边而不是只在诊断页
-          credit.unrecognizedStatus?.length ? h("div", { style: { ...style.row, color: "var(--dsh-alias-warning, #b8860b)" } },
+          credit.unrecognizedStatus?.length ? h("div", { style: { ...style.row, color: "var(--dsw-alias-state-warn-primary, #b8860b)" } },
             h("span", { style: style.label }, t("credits.unrecognized")), h("span", null, credit.unrecognizedStatus.join("、"))) : null,
-          credit.expiredHeld > 0 ? h("div", { style: { ...style.row, color: "var(--dsh-alias-warning, #b8860b)" } },
+          credit.expiredHeld > 0 ? h("div", { style: { ...style.row, color: "var(--dsw-alias-state-warn-primary, #b8860b)" } },
             h("span", { style: style.label }, t("credits.expiredHeld")), h("span", null, num(credit.expiredHeld))) : null,
           h("div", { style: style.section },
             h("div", { style: style.sectionTitle }, t("credits.packages")),
@@ -664,10 +683,23 @@ window.__ModuleLoader__.load({
 
     function ModelsTab({ t, state, busy, run }) {
       const models = state?.models ?? [];
+      const [probingKey, setProbingKey] = useState(null);
+      const doProbe = async key => {
+        setProbingKey(key);
+        try { await run({ action: "probeReasoning", key }, false); }
+        finally { setProbingKey(null); }
+      };
+      const probeText = p => {
+        if (!p) return t("models.probe");
+        if (p.validation === "validating") return `${t("models.probe.validating")}: ${(p.efforts ?? []).join(" / ") || "—"}${p.at ? ` · ${t("models.probe.at")} ${new Date(p.at).toLocaleString("zh-CN")}` : ""}`;
+        if (p.validation === "non-validating") return `${t("models.probe.nonvalidating")}${p.at ? ` · ${new Date(p.at).toLocaleString("zh-CN")}` : ""}`;
+        return t("models.probe.unknown");
+      };
       return h("div", null,
         h("div", { style: style.hint }, t("models.hint")),
         h("div", { style: style.hint }, t("models.ratio.note")),
         h("div", { style: style.hint }, t("models.thinking.note")),
+        h("div", { style: style.hint }, t("models.probe.note")),
         h("div", { style: style.hint }, t("models.realHint"),
           state?.realNamesObservedAt ? ` · ${t("models.observed")} ${new Date(state.realNamesObservedAt).toLocaleString("zh-CN")}` : ""),
         h("div", { style: { display: "flex", gap: 8, marginBottom: 10, flexWrap: "wrap" } },
@@ -697,7 +729,14 @@ window.__ModuleLoader__.load({
                 defaultValue: m.nameSource === "override" ? m.displayName : "",
                 onBlur: e => { const value = e.target.value.trim(); const current = m.nameSource === "override" ? m.displayName : ""; if (value !== current) run({ action: "name", key: m.key, displayName: value }); },
               }),
-              m.realModel ? h("div", { style: style.small }, `${t("models.real")}: ${m.realModel}`) : null)))));
+              m.realModel ? h("div", { style: style.small }, `${t("models.real")}: ${m.realModel}`) : null,
+              m.isRouter ? null : h("div", { style: { display: "flex", gap: 6, alignItems: "center", marginTop: 4, flexWrap: "wrap" } },
+                h("button", {
+                  style: style.btn, disabled: busy || probingKey !== null,
+                  title: t("models.probe.note"),
+                  onClick: () => doProbe(m.key),
+                }, probingKey === m.key ? t("models.probing") : t("models.probe")),
+                m.reasoningProbe ? h("span", { style: style.small }, probeText(m.reasoningProbe)) : null))))));
     }
 
     function CapabilitiesTab({ t, state, busy, run }) {
@@ -766,13 +805,13 @@ window.__ModuleLoader__.load({
       return h("div", { style: style.page },
         h("div", { style: style.h1 }, t("page.title")),
         h("div", { style: style.sub }, t("page.subtitle")),
-        state && !state.ok ? h("div", { style: { ...style.section, borderColor: "var(--dsh-alias-warning, #d8a13a)" } },
+        state && !state.ok ? h("div", { style: { ...style.section, borderColor: "var(--dsw-alias-state-warn-primary, #d8a13a)" } },
           h("div", { style: { fontWeight: 650 } }, state.reasons?.[0] || t("panel.channelUnavailable")),
           h("div", { style: style.hint }, state.reasons?.slice(1).join("；") || "")) : null,
         h("div", { style: style.tabs }, tabs.map(([key, label]) => h("div", { key, style: style.tab(tab === key), onClick: () => setTab(key) }, label))),
         // 动作失败横幅：放在设置页这一层，五个分栏都看得见。
         // 原先只有积分分栏拿到 error，于是「改了勾选但没存进去」在界面上毫无痕迹。
-        error ? h("div", { style: { ...style.hint, marginTop: 8, padding: "6px 8px", border: "1px solid var(--dsh-alias-danger, #c0392b)", borderRadius: 6 } },
+        error ? h("div", { style: { ...style.hint, marginTop: 8, padding: "6px 8px", border: "1px solid var(--dsw-alias-state-error-primary, #c0392b)", borderRadius: 6 } },
           h("div", { style: { fontWeight: 650 } }, t("common.actionFailed")),
           h("div", { style: style.small }, String(error).slice(0, 300))) : null,
         tab === "status" ? h(StatusTab, { t, state }) : null,
@@ -802,7 +841,7 @@ window.__ModuleLoader__.load({
             h("strong", null, t("page.title")),
             h("button", { style: style.btn, onClick: onClose }, "×")),
           state ? null : h("div", { style: { padding: "12px 0" } }, t("common.loading")),
-          error ? h("div", { style: { padding: "8px 0", color: "var(--dsh-alias-danger, #d33)" } }, `${t("common.error")}：${error}`) : null,
+          error ? h("div", { style: { padding: "8px 0", color: "var(--dsw-alias-state-error-primary, #d33)" } }, `${t("common.error")}：${error}`) : null,
           state && !state.ok ? h("div", { style: { padding: "8px 0" } }, state.reasons?.length ? state.reasons.join("；") : t("panel.channelUnavailable")) : null,
           state ? h("div", { style: { ...style.small, padding: "2px 0" } },
             state.channelKind === "gateway" ? t("panel.channelGateway")
@@ -810,14 +849,14 @@ window.__ModuleLoader__.load({
             state.channelKind === "gateway" && state.gatewayToken?.expiresAt
               ? ` · ${t("panel.tokenLeft")} ${Math.max(0, Math.round((state.gatewayToken.expiresAt - Date.now()) / 60000))} ${t("panel.tokenMinutes")}` : null) : null,
           credit ? h(React.Fragment, null,
-            h("hr", { style: { height: 1, background: "var(--dsh-alias-border, rgba(128,128,128,.25))", margin: "10px 0", border: 0 } }),
+            h("hr", { style: { height: 1, background: "var(--dsw-alias-border-l2, rgba(128,128,128,.25))", margin: "10px 0", border: 0 } }),
             h("div", { style: style.row }, h("span", { style: style.label }, t("panel.account")), h("span", null, credit.account || "—")),
             h("div", { style: { ...style.row, fontSize: 16, fontWeight: 700 } }, h("span", { style: style.label }, t("panel.available")), h("span", null, num(credit.available))),
             credit.grantedTotal !== undefined ? h("div", { style: style.row }, h("span", { style: style.label }, t("credits.granted")), h("span", null, num(credit.grantedTotal))) : null,
             credit.usedTotal !== undefined ? h("div", { style: style.row }, h("span", { style: style.label }, t("credits.usedTotal")), h("span", null, num(credit.usedTotal))) : null,
             h("div", { style: style.row }, h("span", { style: style.label }, t("panel.consumed24")), h("span", null, num(credit.consumed24h))),
             h("div", { style: style.row }, h("span", { style: style.label }, t("panel.consumed7d")), h("span", null, num(credit.consumed7d))),
-            h("hr", { style: { height: 1, background: "var(--dsh-alias-border, rgba(128,128,128,.25))", margin: "10px 0", border: 0 } }),
+            h("hr", { style: { height: 1, background: "var(--dsw-alias-border-l2, rgba(128,128,128,.25))", margin: "10px 0", border: 0 } }),
             (credit.packages || []).map(p => h("div", { key: p.packageId, style: style.row },
               h("span", { style: style.label }, `${p.packageType} / ${p.source}`),
               h("span", null, `${num(p.remain)} / ${num(p.total)}`))),
