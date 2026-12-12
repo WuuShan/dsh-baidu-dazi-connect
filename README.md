@@ -1,6 +1,6 @@
 # 百度搭子（DuMate）接入 DSH
 
-> **⚠️ 已停止维护（2026-11-16），欢迎二创。** 先看下面「30 秒装好」，再读 [docs/FOR-FORKERS.md](docs/FOR-FORKERS.md) —— 上游实测事实与十个坑都在那里。
+> **本仓库是分叉（fork）**：基于 [seacoral1223/dsh-connect-dumate](https://github.com/seacoral1223/dsh-connect-dumate) 的代码与实测成果，由 WuuShan 维护发布。原作者已停止维护，上游实测事实与十个坑见 [docs/FOR-FORKERS.md](docs/FOR-FORKERS.md)。先看下面「30 秒装好」。
 
 **把你已经登录的百度搭子，变成 DSH 里的一个模型供应商。** 模型出现在选择器里可以直接对话，积分余额、消耗明细、每日签到都挂在输入框上 —— 不用在 DSH 和搭子窗口之间来回切。
 
@@ -12,27 +12,27 @@
 
 ```powershell
 # ① 下载并解压（Windows 10/11 自带 tar；macOS / Linux 同命令）
-curl -L -o dumate.tgz https://codeload.github.com/seacoral1223/dsh-connect-dumate/tar.gz/refs/tags/v0.9.26
-tar -xzf dumate.tgz
-# 解压出来是一个目录：dsh-connect-dumate-0.9.16
+curl -L -o dazi.tgz https://codeload.github.com/WuuShan/dsh-baidu-dazi-connect/tar.gz/refs/tags/v0.9.26
+tar -xzf dazi.tgz
+# 解压出来是一个目录：dsh-baidu-dazi-connect-0.9.16
 ```
 
 **②** 打开 DSH → **插件管理** → **Add plugin（添加插件）** → 选中上面那个目录
 **③** **重启 DSH**（必须重启，否则新的 JS 世代不会加载 —— 这是"装完看不见东西"的头号原因）
 
 > ⚠️ **不要用 `npm i -g`。** 全局安装不会把 bundle 注册进 DSH 的 profile，装完看不到东西是必然的 —— 网上不少教程会那么写，那是错的。
-> 会用 git 的话也可以：`git clone --branch v0.9.26 https://github.com/seacoral1223/dsh-connect-dumate.git`，然后同样 Add plugin 选那个目录。
+> 会用 git 的话也可以：`git clone --branch v0.9.26 https://github.com/WuuShan/dsh-baidu-dazi-connect.git`，然后同样 Add plugin 选那个目录。
 
 ### 装好后应该看到这四样
 
 1. **模型选择器**里出现 **百度搭子 DuMate** 一组（默认 11 个模型，可在设置里增减）
 2. 选中其中任意模型时，输入框上出现**积分胶囊**（选别的模型就不出现，这是设计）
 3. **设置 → 百度搭子** 有账号 / 积分 / 模型 / 能力 / 诊断 五个分栏
-4. 对话里打 **`/dumate doctor`** 出诊断表；或直接问「我的搭子积分还剩多少」
+4. 对话里打 **`/dazi doctor`** 出诊断表；或直接问「我的搭子积分还剩多少」
 
 **四项里有任何一项没有 → 先确认 DSH 版本。** 版本低于 0.2.2 时宿主会**整个跳过**这个 bundle，而且页面上不报错，表现就是"装了但什么都没有"。
 
-**卡住了怎么办**：把 `/dumate doctor` 那一段整块复制出来贴给问题反馈即可 —— 那一栏就是为这个设计的，路径已缩成 `~`，不含账号主键，也没有任何会改设置的控件。
+**卡住了怎么办**：把 `/dazi doctor` 那一段整块复制出来贴给问题反馈即可 —— 那一栏就是为这个设计的，路径已缩成 `~`，不含账号主键，也没有任何会改设置的控件。
 
 ## 停止维护，以及为什么
 
@@ -69,7 +69,7 @@ MIT 许可证，可以随便改、随便闭源。做出了更好的版本，欢�
 - **多账号**：本机登录过几个账号档就能在设置里切
 - **两种登录方式**：桌面版登录态，或只粘两个 Cookie（不装 App 也能用）
 - **限流会退避**：上游 429 映射到官方失败码并声明重试策略，不会一句话把整轮对话打死
-- **诊断可粘贴**：`/dumate doctor` 与设置页诊断栏输出同一套事实，含插件版本与宿主版本
+- **诊断可粘贴**：`/dazi doctor` 与设置页诊断栏输出同一套事实，含插件版本与宿主版本
 
 ## 两种登录方式
 
@@ -77,7 +77,7 @@ MIT 许可证，可以随便改、随便闭源。做出了更好的版本，欢�
 
 ### 方式一：桌面版 App（默认，什么都不用填）
 
-装好百度搭子桌面版（https://www.dumate.cn/download ）并登录一次，插件直接读它的登录数据（只读，绝不写 App 的任何文件）。多个账号档可以在设置页里选。
+装好百度搭子桌面版（https://www.dazi.cn/download ）并登录一次，插件直接读它的登录数据（只读，绝不写 App 的任何文件）。多个账号档可以在设置页里选。
 
 ### 方式二：手动导入 Cookie（不想装桌面版，或那台机器装不了）
 
@@ -95,7 +95,7 @@ MIT 许可证，可以随便改、随便闭源。做出了更好的版本，欢�
 
 ⚠️ 必须从 **Application → Cookies** 复制：`bce-sessionid` 是 HttpOnly，控制台里 `document.cookie` **拿不到它** —— 这是这条路最容易卡死的一步。
 
-存储方式：Cookie 用随机密钥做 AES-256-GCM 加密后写进 `~/.dsh/dumate-state.json`，密钥单独放 `~/.dsh/dumate-cookies.key`；明文只在内存里短暂存在，不写日志、不回传页面、不回填输入框。不想留就点清除。**读取路径不会写密钥文件**，所以同步盘瞬时占用不会把已导入的凭据作废。
+存储方式：Cookie 用随机密钥做 AES-256-GCM 加密后写进 `~/.dsh/dazi-state.json`，密钥单独放 `~/.dsh/dazi-cookies.key`；明文只在内存里短暂存在，不写日志、不回传页面、不回填输入框。不想留就点清除。**读取路径不会写密钥文件**，所以同步盘瞬时占用不会把已导入的凭据作废。
 
 ## 风险提示
 
@@ -124,8 +124,8 @@ MIT 许可证，可以随便改、随便闭源。做出了更好的版本，欢�
 
 ## 卸载 / 停用之前先看这两条
 
-1. **先把默认模型从 `dumate/*` 上切走**。如果你把 DSH 的默认模型设成了搭子的某个模型（`agent-default-model` 的 config 里 `provider: dumate`），插件一移除，那行配置指向的 provider 就没了 —— 这类幽灵条目会让**每次启动都加载失败**。
-2. 插件唯一写的文件是 `~/.dsh/dumate-state.json`（DSH 数据目录内）。卸载不会清掉它，里面有你的模型勾选和 `activeProfileId`（账号档标识）；想彻底清空就手工删掉。
+1. **先把默认模型从 `dazi/*` 上切走**。如果你把 DSH 的默认模型设成了搭子的某个模型（`agent-default-model` 的 config 里 `provider: dazi`），插件一移除，那行配置指向的 provider 就没了 —— 这类幽灵条目会让**每次启动都加载失败**。
+2. 插件唯一写的文件是 `~/.dsh/dazi-state.json`（DSH 数据目录内）。卸载不会清掉它，里面有你的模型勾选和 `activeProfileId`（账号档标识）；想彻底清空就手工删掉。
 3. `config.enabled: false` 现在是**真的全关**：不注册模型路由、不轮询积分、不发任何上游请求，工具和命令只会回「已禁用」。
 
 ## 数据边界
@@ -181,8 +181,8 @@ POST http://127.0.0.1:<随机端口>/api/qianfanproxy/v1/chat/completions   无�
 配置在 profile 的 `cordis.patch.yml` 里那一行：
 
 ```yaml
-- id: dsh-connect-dumate
-  name: dsh-connect-dumate
+- id: dsh-baidu-dazi-connect
+  name: dsh-baidu-dazi-connect
   config:
     enabled: true
     mode: auto          # auto | gateway | local
@@ -195,7 +195,7 @@ POST http://127.0.0.1:<随机端口>/api/qianfanproxy/v1/chat/completions   无�
 
 ```js
 const provider = (projection?.next ?? projection?.lastUsed)?.provider;   // next 优先：刚提交还没落地也算
-visible = provider === "dumate";
+visible = provider === "dazi";
 ```
 
 不是本插件的路由就 `return null`，**而且不起定时器、一次请求都不发**（hooks 全部先跑完才做条件返回，顺序稳定）。宿主配置里改了 `providerId` 的部署也能认出来：不可见时做一次一次性探测拿回 `providerId`，总共一个请求，不起轮询。
@@ -212,9 +212,9 @@ visible = provider === "dumate";
 两个兜底已经加上：
 
 1. **安全阀**：座位没把 `useProjection` 注进来（宿主换了 props 形状）时，判定无从做起，此时**退回一直显示** —— 静默消失是最难查的坏法，宁可多显示也别装死。
-2. **浏览器把自己的判定回报给宿主**：每次读 `/api/dumate/state` 都带上 `view=canTell=…;selected=…;visible=…`，宿主记下来。`/dumate doctor` 里新增一行「浏览器胶囊判定」，下次再问"为什么没出现"就有实测答案，不用猜。
+2. **浏览器把自己的判定回报给宿主**：每次读 `/api/dumate/state` 都带上 `view=canTell=…;selected=…;visible=…`，宿主记下来。`/dazi doctor` 里新增一行「浏览器胶囊判定」，下次再问"为什么没出现"就有实测答案，不用猜。
 
-回归：`tests/client-structure.test.mjs` 里钉了四种情形 —— 别的 provider 不渲染、选中 dumate 渲染、只有 `lastUsed` 渲染、**拿不到 `useProjection` 必须渲染**、投影未就绪不渲染。这个用例还当场抓到一个真 bug（`viewRef` 声明在使用之后 → TDZ ReferenceError → 整个座位崩掉）。
+回归：`tests/client-structure.test.mjs` 里钉了四种情形 —— 别的 provider 不渲染、选中 dazi 渲染、只有 `lastUsed` 渲染、**拿不到 `useProjection` 必须渲染**、投影未就绪不渲染。这个用例还当场抓到一个真 bug（`viewRef` 声明在使用之后 → TDZ ReferenceError → 整个座位崩掉）。
 
 回归：`node tests/pill-visibility.test.mjs` 把 `client.js` 里 GATE 标记块**原样抠出来**跑 10 个用例（next/lastUsed 优先级、空投影、空串 provider、非本插件路由等），测的就是浏览器实际跑的那段代码，不是副本。
 
@@ -230,7 +230,7 @@ visible = provider === "dumate";
 | 能力 | 通道（auto / gateway / local）、积分刷新间隔、每天自动签到（默认关） | 全部即时生效，不用重启 |
 | 诊断 | 只读事实表 + 可复制的 JSON（含宿主答复的 `hostView`） | 无 —— 这一栏故意不放任何会改设置的控件 |
 
-分栏里的旋钮落在 `~/.dsh/dumate-state.json`，**优先级高于 `cordis.patch.yml` 里的同名字段**（后者只当出厂默认）。这样换通道、改刷新间隔、换账号档都不用重启 DSH —— 上一版每次改都得重启，而重启会连带把别的插件的 JS 世代一起换掉，代价太大。
+分栏里的旋钮落在 `~/.dsh/dazi-state.json`，**优先级高于 `cordis.patch.yml` 里的同名字段**（后者只当出厂默认）。这样换通道、改刷新间隔、换账号档都不用重启 DSH —— 上一版每次改都得重启，而重启会连带把别的插件的 JS 世代一起换掉，代价太大。
 
 逐账号积分**只在人点按钮时才发请求**：每档要一次余额 + 一次签到状态，让它在后台按刷新间隔自动跑，等于替用户多烧 N 倍请求量。
 
@@ -242,7 +242,7 @@ visible = provider === "dumate";
 选择器里 11 / 22 · live
 ```
 
-`选择器里` 那个数**取自宿主的答复**（`ctx.llm.listModels('dumate')`），不是拿自己的 enabled 数自证 —— 两个数一旦不一致，就是过滤逻辑真坏了，这样能当场看见。
+`选择器里` 那个数**取自宿主的答复**（`ctx.llm.listModels('dazi')`），不是拿自己的 enabled 数自证 —— 两个数一旦不一致，就是过滤逻辑真坏了，这样能当场看见。
 
 ### 三个一键按钮
 
@@ -328,7 +328,7 @@ qwen3.5-27b                                    ← 同上
 | 层 | 来源 | 什么时候用 |
 | --- | --- | --- |
 | 1 | 网关 `/gateway/apis/v1/models`（43 个） | 正常在线 |
-| 2 | `~/.dsh/dumate-state.json` 的 `lastCatalog` | 冷启动首帧、通道还在飞 |
+| 2 | `~/.dsh/dazi-state.json` 的 `lastCatalog` | 冷启动首帧、通道还在飞 |
 | 3 | 代码里的静态兜底（`src/upstream.cjs` `FALLBACK_MODELS` 22 个；适配器内再留 5 个最保守行） | 全新机器 / 断网 / inspect 直接抛 |
 
 `listModels()` / `resolveModel()` 都不抛：目录里没有的模型按 200K 上下文保守报出来，真发请求时由上游给准确错误。回归 `node tests/fresh-machine.test.mjs` 就是拿「没装 App + 网络不通 + inspect 强制抛」这一最坏情况断言这一组仍有模型可列。
@@ -372,11 +372,11 @@ qwen3.5-27b                                    ← 同上
 
 ## 已知边界
 
-1. **冷启动必须先有目录可列**：DSH 的选择器「空分组直接隐藏」（`dsh-client-ui-model-selection` README 原文：*Empty groups are hidden*）。所以插件把上一次成功的模型目录写进 `~/.dsh/dumate-state.json` 的 `lastCatalog`，`listModels()` 在网络刷新还在飞的时候先用它顶上。`tests/coldstart.test.mjs` 钉的是这件事本身 —— **第一帧必须在 500ms 内交得出非空目录**（实测 2ms；没有缓存时退到内置的 22 行静态目录，同样非空）。以前这里写的是"0.8 秒内交出 22 个"，那是三个互相打脸的数字之一，而且测试只打印耗时、从不断言，等于没钉住任何东西。
+1. **冷启动必须先有目录可列**：DSH 的选择器「空分组直接隐藏」（`dsh-client-ui-model-selection` README 原文：*Empty groups are hidden*）。所以插件把上一次成功的模型目录写进 `~/.dsh/dazi-state.json` 的 `lastCatalog`，`listModels()` 在网络刷新还在飞的时候先用它顶上。`tests/coldstart.test.mjs` 钉的是这件事本身 —— **第一帧必须在 500ms 内交得出非空目录**（实测 2ms；没有缓存时退到内置的 22 行静态目录，同样非空）。以前这里写的是"0.8 秒内交出 22 个"，那是三个互相打脸的数字之一，而且测试只打印耗时、从不断言，等于没钉住任何东西。
 2. **改了代码必须重启 DSH** 才会加载新的 JS 世代；GUI 页面本身在选择器上会跟着 `llm/adapters-updated` / `llm/models-updated` 重拉，不用刷新页面。
-3. **模式没热切换**：改 `mode` / `pollIntervalMs` 要重启 DSH。运行期热改只覆盖模型勾选、图片开关与显示名（那些落 `~/.dsh/dumate-state.json`）。
+3. **模式没热切换**：改 `mode` / `pollIntervalMs` 要重启 DSH。运行期热改只覆盖模型勾选、图片开关与显示名（那些落 `~/.dsh/dazi-state.json`）。
 4. 网关 token 的寿命由上游 `expired_at` 给（实测同一 token 会原样重复返回，本次剩 ~8 小时）；插件在到期前 3 分钟换新，401 时作废重取，再失败就报「请在搭子 App 里重新登录」，不静默。
-5. 只支持个人版（BCE 登录）。企业版走 `dumate-enterprise` 那套网关，未接。
+5. 只支持个人版（BCE 登录）。企业版走 `dazi-enterprise` 那套网关，未接。
 6. 模型的多模态标记取自上游 `modalities.input`，未经逐模型实测；图片输入可在面板里逐模型关。
 7. 同源接口 `/api/dumate/state`（只读）与 `/api/dumate/action`（写入）带 Origin 校验：浏览器跨源请求被 403；不带 Origin 的本机进程能读——这类进程本来也读得到搭子自己的文件。
 
@@ -387,13 +387,13 @@ qwen3.5-27b                                    ← 同上
 ```jsonc
 "hostView": {
   "providerCount": 12,          // 宿主认到的供应商总数
-  "dumateListed": true,         // dumate 在不在表里
-  "dumateName": "百度搭子 DuMate",
+  "daziListed": true,         // dazi 在不在表里
+  "daziName": "百度搭子 DuMate",
   "models": ["glm-5", ...]      // 宿主按 catalog 现在能列出的 id
 }
 ```
 
-`/dumate doctor` 也会把这段打出来。如果 `dumateListed` 是 `false`，问题在注册；是 `true` 而 `models` 为空，问题在目录；两者都正常而页面上看不见，就是页面还挂着旧的目录快照。
+`/dazi doctor` 也会把这段打出来。如果 `daziListed` 是 `false`，问题在注册；是 `true` 而 `models` 为空，问题在目录；两者都正常而页面上看不见，就是页面还挂着旧的目录快照。
 
 ## 为什么 v0.1 时选择器里根本没有「百度搭子」
 
@@ -413,7 +413,7 @@ ctx.effect(function* () {
 });
 ```
 
-对照实验（真 cordis）：arrow 那种挂载当场就 `bReleased=true`；生成器那种挂载 `cReleased=false`、显式 dispose 后才 `true`。生命周期回归：`node tests/lifecycle.test.mjs`（假 ctx 走同一套语义，断言挂载后 `providers=[dumate]` + 两条路由在位 + 发过 `llm/models-updated`，卸载后全部释放），输出 PASS。
+对照实验（真 cordis）：arrow 那种挂载当场就 `bReleased=true`；生成器那种挂载 `cReleased=false`、显式 dispose 后才 `true`。生命周期回归：`node tests/lifecycle.test.mjs`（假 ctx 走同一套语义，断言挂载后 `providers=[dazi]` + 两条路由在位 + 发过 `llm/models-updated`，卸载后全部释放），输出 PASS。
 
 ## 验证状态（2026-11-15，本机 Windows）
 
@@ -432,6 +432,7 @@ ctx.effect(function* () {
 
 ## 致谢
 
+- **[seacoral1223/dsh-connect-dumate](https://github.com/seacoral1223/dsh-connect-dumate)** —— 本仓库的直接上游。代码、上游接口实测记录（43 个模型的真实后端映射、鉴权链、限流形状）与整套离线回归均继承自它，原作者在 MIT 下允许二创；本分叉仅做品牌/标识替换与持续维护。
 - **[dsh-connect-workbuddy](https://github.com/dingminhua/dsh-connect-workbuddy)** —— 本插件的宿主接口用法（`registerAdapter` / `registerConfigurableProviders` / `registerModelDiscovery` 的注册顺序与 `settingsNs` 约定）是**逐行读它的源码核对**出来的；它的发布文档、隐私文档与测试纪律也是这个项目的参照对象。若干具体设计（写完回读校验、探测失败返回 null 而不是猜、版本围栏的上界写法、文案不得互相污染分类关键词）直接来自它的已知限制与变更记录。
 - **dsh-connect-trae** —— 同源 HTTP 面与设置页分栏的组织方式参考。
 - **DeepSeek Harness** 与其 `@deepseek-ai/dsh-*` 包 —— 提供插件模型、模型目录与适配器契约。

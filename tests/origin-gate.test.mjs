@@ -16,7 +16,7 @@ import assert from "node:assert/strict";
 import { Readable } from "node:stream";
 import { pathToFileURL } from "node:url";
 
-const SANDBOX = fs.mkdtempSync(path.join(os.tmpdir(), "dumate-origin-"));
+const SANDBOX = fs.mkdtempSync(path.join(os.tmpdir(), "dazi-origin-"));
 process.env.DSH_HOME = SANDBOX;
 process.env.DUMATE_USER_DATA = path.join(SANDBOX, "no-app");
 
@@ -27,7 +27,7 @@ const SERVED = "http://127.0.0.1:60525";
 const routes = new Map();
 const ctx = {
   logger: { info: () => {}, warn: () => {}, error: () => {} },
-  fiber: { entry: { options: { id: "dsh-connect-dumate" } } },
+  fiber: { entry: { options: { id: "dsh-baidu-dazi-connect" } } },
   effect: fn => { try { const r = fn(); if (typeof r === "function") return r; if (r && r[Symbol.iterator]) for (const d of r) if (typeof d === "function") return d; } catch { /* */ } },
   emit: () => {}, get: () => undefined,
   inject: (_d, fn) => fn({
@@ -35,7 +35,7 @@ const ctx = {
     webServer: { getOrigin: () => SERVED, register: r => { routes.set(r.path, r); return () => routes.delete(r.path); } },
   }),
   llm: { registerAdapter: () => () => {}, registerConfigurableProviders: () => () => {}, registerModelDiscovery: () => () => {},
-    async listProviders() { return [{ id: "dumate" }]; }, async listModels() { return []; } },
+    async listProviders() { return [{ id: "dazi" }]; }, async listModels() { return []; } },
 };
 apply(ctx, { enabled: true });
 await new Promise(r => setTimeout(r, 2000));

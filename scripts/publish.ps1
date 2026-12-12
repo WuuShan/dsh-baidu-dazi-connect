@@ -1,4 +1,4 @@
-﻿# 一键发布 dsh-connect-dumate
+﻿# 一键发布 dsh-baidu-dazi-connect
 # 用法：cd 到项目目录，在 PowerShell 里跑  .\scripts\publish.ps1
 # 每步先检查再动手；卡住就停下来说清要做什么，不会半途乱改你的东西。
 

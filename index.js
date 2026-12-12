@@ -3,15 +3,15 @@ import path from "node:path";
 import os from "node:os";
 import crypto from "node:crypto";
 import { createRequire } from "node:module";
-import { DuMateAdapter, gatewayRateState } from "./lib/adapter.js";
+import { DaziAdapter, gatewayRateState } from "./lib/adapter.js";
 
 const require = createRequire(import.meta.url);
 const upstream = require("./src/upstream.cjs");
 
-export const name = "dsh-connect-dumate";
+export const name = "dsh-baidu-dazi-connect";
 export const inject = ["llm"];
 
-const PROVIDER_ID = "dumate";
+const PROVIDER_ID = "dazi";
 const CHANNEL_TTL_MS = 30_000;          // 通道/目录重读间隔（拿 token 也算在内）
 const DEFAULT_POLL_MS = 5 * 60_000;     // 积分读数刷新间隔
 const POLL_STEPS_MS = [60_000, 5 * 60_000, 10 * 60_000, 30 * 60_000, 60 * 60_000];
@@ -21,7 +21,7 @@ const ORIGIN_POLICIES = new Set(["compat", "strict"]);
 
 /** 插件自己的可写状态：勾选、图片开关、显示名覆盖、上游教给我们的真实模型名。 */
 /**
- * 把家目录缩成 ~。理由不是好看：诊断页与 `/dumate doctor` 那一块是**设计来让人整段贴进问题反馈**的，
+ * 把家目录缩成 ~。理由不是好看：诊断页与 `/dazi doctor` 那一块是**设计来让人整段贴进问题反馈**的，
  * 绝对路径里带着这台机器的用户名，贴出去就等于把身份一起发走。
  * 放在模块顶层是因为 saveToggles 也在顶层 —— 原先这两个定义在 apply() 里，顶层函数够不到，
  * 于是落盘失败时那句 `EPERM ... rename 'C:\Users\<用户名>\...'` 会原样回给页面。
@@ -53,18 +53,18 @@ function tidyText(t) {
 
 function stateFile() {
   const home = process.env.DSH_HOME || path.join(os.homedir(), ".dsh");
-  return path.join(home, "dumate-state.json");
+  return path.join(home, "dazi-state.json");
 }
 
 /**
  * 手动导入的 Cookie 存哪。
  *
- * 与 App 同一套做法：密文进状态文件，密钥单独放 `~/.dsh/dumate-cookies.key`。
+ * 与 App 同一套做法：密文进状态文件，密钥单独放 `~/.dsh/dazi-cookies.key`。
  * 说清楚这挡住什么、挡不住什么：挡住「备份/截图/贴日志时把凭文带出去」这类意外，
  * 挡不住能读你用户目录里两个文件的程序 —— 那和 App 自己的保护水平一样，不多承诺。
  */
 function cookieKeyFile() {
-  return path.join(process.env.DSH_HOME || path.join(os.homedir(), ".dsh"), "dumate-cookies.key");
+  return path.join(process.env.DSH_HOME || path.join(os.homedir(), ".dsh"), "dazi-cookies.key");
 }
 /**
  * 只读密钥，**绝不写盘**。
@@ -338,13 +338,13 @@ export function apply(ctx, config = {}) {
           toggles.lastCatalog = next.models;
           toggles.catalogAt = Date.now();
           const saved = saveToggles(toggles);
-          if (!saved.ok) ctx.logger.warn(`dsh-connect-dumate: 模型目录没存下（${saved.error}），下次冷启动会先空一次`);
+          if (!saved.ok) ctx.logger.warn(`dsh-baidu-dazi-connect: 模型目录没存下（${saved.error}），下次冷启动会先空一次`);
         }
       }
       if (beforeOk !== next.ok) {
         ctx.logger.info(next.ok
-          ? `dsh-connect-dumate: 已接通（${next.channel?.kind === "gateway" ? "云端网关，搭子 App 无需开着" : "搭子本地代理"}）`
-          : `dsh-connect-dumate: 通道不可用 —— ${next.reasons.join("；")}`);
+          ? `dsh-baidu-dazi-connect: 已接通（${next.channel?.kind === "gateway" ? "云端网关，搭子 App 无需开着" : "搭子本地代理"}）`
+          : `dsh-baidu-dazi-connect: 通道不可用 —— ${next.reasons.join("；")}`);
       }
       const nextSig = catalogSignature(next.models);
       // 关键：从「空」变成「非空」也要通知。DSH 的选择器对空分组是直接隐藏的
@@ -498,7 +498,7 @@ export function apply(ctx, config = {}) {
   /* ---------------------------------------------------------------- 注册供应商 */
 
   if (enabled) {
-    const adapter = new DuMateAdapter({
+    const adapter = new DaziAdapter({
       version: bundleVersion(),
       // 选择器问目录：不等网络。没有缓存就用静态兜底，真目录到了再广播。
       getState: () => getState({ wait: false }),
@@ -519,7 +519,7 @@ export function apply(ctx, config = {}) {
           const b64 = data instanceof Uint8Array ? Buffer.from(data).toString("base64") : String(data);
           return `data:${stored.ref?.mediaType ?? ref.mediaType ?? "image/png"};base64,${b64}`;
         } catch (error) {
-          ctx.logger.warn(`dsh-connect-dumate: 图片读不出（${String(error?.message ?? error).slice(0, 120)}），这条按文字占位发送`);
+          ctx.logger.warn(`dsh-baidu-dazi-connect: 图片读不出（${String(error?.message ?? error).slice(0, 120)}），这条按文字占位发送`);
           return null;
         }
       },
@@ -536,14 +536,14 @@ export function apply(ctx, config = {}) {
           observedAt: Date.now(),
         };
         const saved = saveToggles(toggles);
-        if (!saved.ok) ctx.logger.warn(`dsh-connect-dumate: 真实模型名没存下（${saved.error}），本次只在内存里`);
+        if (!saved.ok) ctx.logger.warn(`dsh-baidu-dazi-connect: 真实模型名没存下（${saved.error}），本次只在内存里`);
       },
       onTokenStale: () => { runtime.channel?.gateway?.invalidate(); runtime.channelAt = 0; },
       // 目录异常也要出声，不能静默变成「供应商不见了」。
       onStateError: error => {
         runtime.channelError = String(error?.message ?? error);
         runtime.lastUpstreamError = runtime.channelError;
-        ctx.logger.warn(`dsh-connect-dumate: 目录/通道异常，本轮用缓存或兜底目录应答（${runtime.channelError.slice(0, 160)}）`);
+        ctx.logger.warn(`dsh-baidu-dazi-connect: 目录/通道异常，本轮用缓存或兜底目录应答（${runtime.channelError.slice(0, 160)}）`);
       },
     });
 
@@ -555,7 +555,7 @@ export function apply(ctx, config = {}) {
     });
 
     // settingsNs 必须等于 Loader entry id：Models 页正是按这个键找回命名空间的。
-    const settingsNs = ctx.fiber?.entry?.options?.id ?? "dsh-connect-dumate";
+    const settingsNs = ctx.fiber?.entry?.options?.id ?? "dsh-baidu-dazi-connect";
     try {
       ctx.effect(function* () {
         const directory = ctx.llm.registerConfigurableProviders([{
@@ -571,7 +571,7 @@ export function apply(ctx, config = {}) {
         yield () => directory();
       });
     } catch (error) {
-      ctx.logger.warn(`dsh-connect-dumate: 供应商目录条目注册失败（${String(error?.message ?? error).slice(0, 120)}），模型仍可用`);
+      ctx.logger.warn(`dsh-baidu-dazi-connect: 供应商目录条目注册失败（${String(error?.message ?? error).slice(0, 120)}），模型仍可用`);
     }
     try {
       ctx.llm.registerModelDiscovery(settingsNs, async () => {
@@ -587,7 +587,7 @@ export function apply(ctx, config = {}) {
         }));
       });
     } catch (error) {
-      ctx.logger.warn(`dsh-connect-dumate: 模型发现注册失败（${String(error?.message ?? error).slice(0, 120)}）`);
+      ctx.logger.warn(`dsh-baidu-dazi-connect: 模型发现注册失败（${String(error?.message ?? error).slice(0, 120)}）`);
     }
 
     ctx.effect(function* () {
@@ -595,7 +595,7 @@ export function apply(ctx, config = {}) {
         await refreshChannel({ force: true });
         await refreshCredit({ force: true });
         runtime.checks = buildChecks();
-      })().catch(error => ctx.logger.warn(`dsh-connect-dumate: 启动自检失败 ${String(error?.message ?? error)}`));
+      })().catch(error => ctx.logger.warn(`dsh-baidu-dazi-connect: 启动自检失败 ${String(error?.message ?? error)}`));
       // 定时器按最小档跑，真正的节流在 pollTick 里按当前旋钮判断：
       // 这样在设置页把间隔从 5 分钟改成 60 分钟，不用重建定时器也不会立刻多打一次。
       const timer = setInterval(() => { void pollTick().catch(() => {}); }, Math.min(...POLL_STEPS_MS));
@@ -617,10 +617,10 @@ export function apply(ctx, config = {}) {
     if (result.ok) {
       toggles.lastAutoCheckInDate = today;
       const saved = saveToggles(toggles);
-      if (!saved.ok) ctx.logger.warn(`dsh-connect-dumate: 自动签到已领但日期没记下来（${saved.error}），今天可能再领一次（上游会拒）`);
-      ctx.logger.info(`dsh-connect-dumate: 自动签到${result.granted ? "已领取今日积分" : "上游未发放（今天可能已签）"}`);
+      if (!saved.ok) ctx.logger.warn(`dsh-baidu-dazi-connect: 自动签到已领但日期没记下来（${saved.error}），今天可能再领一次（上游会拒）`);
+      ctx.logger.info(`dsh-baidu-dazi-connect: 自动签到${result.granted ? "已领取今日积分" : "上游未发放（今天可能已签）"}`);
     } else {
-      ctx.logger.warn(`dsh-connect-dumate: 自动签到失败 —— ${result.error}`);
+      ctx.logger.warn(`dsh-baidu-dazi-connect: 自动签到失败 —— ${result.error}`);
     }
     return runtime.credit;
   }
@@ -729,8 +729,8 @@ export function apply(ctx, config = {}) {
       const providers = await ctx.llm.listProviders();
       hostView = {
         providerCount: Array.isArray(providers) ? providers.length : null,
-        dumateListed: Array.isArray(providers) ? providers.some(p => p?.id === providerId) : null,
-        dumateName: Array.isArray(providers) ? (providers.find(p => p?.id === providerId)?.name ?? null) : null,
+        daziListed: Array.isArray(providers) ? providers.some(p => p?.id === providerId) : null,
+        daziName: Array.isArray(providers) ? (providers.find(p => p?.id === providerId)?.name ?? null) : null,
         models: (await ctx.llm.listModels(providerId).catch(() => null))?.map(m => m.id) ?? null,
       };
     } catch (error) {
@@ -806,7 +806,7 @@ export function apply(ctx, config = {}) {
       try {
         // **领之前先读一次状态**。上游 `loginBonus` 返回 `result: true` 只说明
         // 「这次调用被接受了」，不等于奖励到账 —— 把它当"已到账"报就是假确认。
-        // （融合自 dsh-connect-dumate-points 的做法：Never report a claim we cannot see.）
+        // （融合自 dsh-baidu-dazi-connect-points 的做法：Never report a claim we cannot see.）
         const before = await ch.cloud.bonusInfo().catch(() => null);
         const accepted = await ch.cloud.claimBonus();
         await refreshCredit({ force: true });
@@ -1072,7 +1072,7 @@ export function apply(ctx, config = {}) {
       };
     }
     const key = cookieKey();
-    if (!key) return { ok: false, error: "造不出本地密钥文件（~/.dsh/dumate-cookies.key），先确认 DSH 数据目录可写" };
+    if (!key) return { ok: false, error: "造不出本地密钥文件（~/.dsh/dazi-cookies.key），先确认 DSH 数据目录可写" };
     // 先拿它去换一个真 token，成功才存 —— 存一份换不到东西的 Cookie 只会让人以为登录好了
     let verified = null;
     try {
@@ -1120,7 +1120,7 @@ export function apply(ctx, config = {}) {
 
   ctx.inject(["commands"], (scoped) => {
     scoped.commands.register({
-      name: "dumate",
+      name: "dazi",
       description: "百度搭子：连接通道、积分余额、签到状态与模型目录（只读）",
       input: { hint: "models | refresh | doctor" },
       handler: async ({ rawInput }) => {
@@ -1170,7 +1170,7 @@ export function apply(ctx, config = {}) {
 
   ctx.inject(["tools"], (scoped) => {
     scoped.tools.register({
-      name: "dumate_credits",
+      name: "dazi_credits",
       description: "只读查询本机百度搭子账号的积分余额、积分包构成与今日签到状态。",
       parameters: { type: "object", properties: {} },
       output: textOutput,
@@ -1184,7 +1184,7 @@ export function apply(ctx, config = {}) {
     });
 
     scoped.tools.register({
-      name: "dumate_models",
+      name: "dazi_models",
       description: "只读列出本机百度搭子当前可用的模型（来自云端模型网关目录），含上下文窗口与图片输入能力。",
       parameters: { type: "object", properties: {} },
       output: textOutput,
@@ -1199,7 +1199,7 @@ export function apply(ctx, config = {}) {
 
     // 本插件唯一会花钱的能力之一：只能由人显式调用。
     scoped.tools.register({
-      name: "dumate_claim_checkin",
+      name: "dazi_claim_checkin",
       description: "领取百度搭子当日签到积分（真实到账，每天一次）。",
       parameters: { type: "object", properties: {} },
       output: textOutput,
@@ -1261,7 +1261,7 @@ export function apply(ctx, config = {}) {
     //      而这里不回答 OPTIONS，浏览器根本发不到业务逻辑；
     //   ② 表单式简单请求（x-www-form-urlencoded / text/plain）不过 JSON.parse 这一关；
     //   ③ 真能不带 Origin 打到这里的只有本机进程 —— 而它本来就能直接读写
-    //      ~/.dsh/dumate-state.json，拦它没有实际收益，只会拦住自家界面。
+    //      ~/.dsh/dazi-state.json，拦它没有实际收益，只会拦住自家界面。
     const isShellOrigin = v => SHELL_ORIGINS.has(String(v).trim().toLowerCase());
 
     const originAllowed = request => {
@@ -1280,7 +1280,7 @@ export function apply(ctx, config = {}) {
       // ↑ 到这一步 Origin 与请求 Host 一致 —— 但**这本身挡不住 DNS rebinding**：
       //   恶意页面把 evil.com 解析到 127.0.0.1，浏览器就会同时带上 Host: evil.com
       //   与 Origin: http://evil.com，两者"一致"，于是被放行。
-      //   融合自 dsh-connect-dumate-points 的一层：Host 必须真的是回环/本机监听地址。
+      //   融合自 dsh-baidu-dazi-connect-points 的一层：Host 必须真的是回环/本机监听地址。
       //   但那条严格规则会打断反向代理与隧道访问（Host 是域名时一律拒），
       //   而我自己就犯过"默默收紧把正常用户锁在门外"的错，所以这里做成显式开关：
       //   compat（默认，兼容 LAN/隧道/反代）| strict（只认回环与自家地址）。

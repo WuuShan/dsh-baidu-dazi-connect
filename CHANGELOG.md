@@ -1,8 +1,12 @@
 # 更新记录
 
+## 0.9.26（WuuShan 分叉，基于上游 0.9.26）
+
+从 [seacoral1223/dsh-connect-dumate](https://github.com/seacoral1223/dsh-connect-dumate) v0.9.26 分叉：包名、模块 id、provider id（dumate→dazi）、品牌文案、状态/密钥文件名与仓库地址改为 `dsh-baidu-dazi-connect`；上游协议标识（`dumate-svc`、`api/dumate`、`x-dumate-*`、`DUMATE_USER_DATA`、Cookie 名）保持不变。离线回归全过。
+
 ## 0.9.26
 
-**融合 dsh-connect-dumate-points（另一位作者写的并行实现）的第一批，外加一次公开撤回。**
+**融合 dsh-baidu-dazi-connect-points（另一位作者写的并行实现）的第一批，外加一次公开撤回。**
 
 ### 撤回：限流阈值「约 10 次/分钟」不成立
 
@@ -113,7 +117,7 @@
 
 ## 0.9.18
 
-**这条是修一个我自己造成的、把真实用户锁在门外的回归。** 有朋友装完之后反馈：模型勾选、取消勾选、导入 Cookie、点签到**全部报 `forbidden-origin`**，但读一切正常（他能把 `/dumate doctor` 整段贴出来）。
+**这条是修一个我自己造成的、把真实用户锁在门外的回归。** 有朋友装完之后反馈：模型勾选、取消勾选、导入 Cookie、点签到**全部报 `forbidden-origin`**，但读一切正常（他能把 `/dazi doctor` 整段贴出来）。
 
 - **根因**：v0.9.10 我把同源闸门从 fail-open 改成 fail-closed 时，判据写成「Origin 字符串必须等于 `getOrigin()`」。而 `getOrigin()` 只返回**一个**地址（通常 `http://127.0.0.1:<端口>`），用户完全可能用 `http://localhost:<端口>`、局域网 IP 或远程隧道打开同一个 GUI。浏览器对 **GET 不发 Origin、对 POST 必发 Origin** —— 于是「读得到、写全 403」，而且界面只回一个错误码，谁也看不出为什么。
 - **修法**：判据改成 **Origin 的 host 必须等于这个请求自己打到的 Host**（同时从 `headers.host` 与 `request.url` 两处取，因为读口收到的是 Web `Request`、`host` 是 fetch 禁止头名会被 undici 丢掉），并把 `localhost` 与 `127.0.0.1` 视为同一台机器。写口不再要求「必须带 Origin」—— 不带只可能是本机 curl；浏览器**无法**让跨源 POST 不带 Origin，所以 CSRF 仍然被挡。
@@ -154,7 +158,7 @@
 
 ## 0.9.12
 
-对标 `dsh-connect-workbuddy` 之后的第一批补齐（差距清单见 `notes/dumate-改进清单.md`）。版本号是 **patch**：补文案与可见性、修一句可能为假的承诺，不改任何行为契约。
+对标 `dsh-connect-workbuddy` 之后的第一批补齐（差距清单见 `notes/dazi-改进清单.md`）。版本号是 **patch**：补文案与可见性、修一句可能为假的承诺，不改任何行为契约。
 
 - **文档里的回归数量有 5 个不同答案**（目录 18 / 链 18 / README 写 17 / PUBLISHING 写 12 / precheck 与 publish.ps1 写 12）。项目自己的规矩写着「数字飘了等于门禁话术是假的」，所以这次不是把数字改对，而是**禁止写死数字**：新增 `tests/structure.test.mjs` 钉三件事 —— test 链与 `tests/` 目录一一对应、文档与脚本里不许出现「N 个回归」、每个用例文件不许有 `process.exit` 之后的死代码。
 - **别人报障时答不出自己装的哪版**：诊断表、snapshot、复制出去的 JSON 里都没有版本号（版本只进归属头，用户看不见）。现在诊断表**前两行就是插件版本与宿主版本**，snapshot 顶层也有 `version` / `dshVersion`。宿主版本按四条路径依次尝试，取不到就明写「未能取得」—— 猜一个版本号比空着更坏。
@@ -252,7 +256,7 @@
 - 接受三种粘贴格式：`k=v; k2=v2` 请求头原文、JSON 数组（EditThisCookie/DevTools 导出）、`cookies.txt`。
 - **导入即验证**：先拿它换一次真网关 token，成功才存 —— 存一份换不到东西的 Cookie 只会让人误以为登录好了。
 - 三种登录方式可选：`自动`（有桌面版优先）/ `只用桌面版` / `只用手动`。
-- 存储：AES-256-GCM 加密进 `~/.dsh/dumate-state.json`，随机密钥单独放 `~/.dsh/dumate-cookies.key`。明文只在内存里，**不写日志、不回传页面、不回填输入框**，一键清除。
+- 存储：AES-256-GCM 加密进 `~/.dsh/dazi-state.json`，随机密钥单独放 `~/.dsh/dazi-cookies.key`。明文只在内存里，**不写日志、不回传页面、不回填输入框**，一键清除。
 - 设置页 → 账号 分栏顶部新增「登录方式」区块，含逐步取 Cookie 的指引（并明说 `bce-sessionid` 是 HttpOnly，`document.cookie` 读不到）。
 - 修掉两个会让这条路静默失效的坑：`expirationDate: 0`（会话级、无到期）被当已过期丢光；`bce-user-info` 值本身带双引号被当包裹符剥掉。两个坑的报错都指向「登录态无效」，人根本想不到是解析层做的。
 - 上游返回结构化错误时不再打印 `[object Object]`：认出 `{redirect:…}` 就是登录态问题，直接说该做什么。
@@ -283,7 +287,7 @@
 ## 0.6.x
 
 - 429 用户级限流不再判死一整轮对话：失败码映射到 `dsh-llm` 官方表（`RATE_LIMIT`/`SERVER`/`TRANSPORT`/`TIMEOUT`/`QUOTA`/`AUTH`），并声明 `providerRetryPolicy`（最多 3 次、最长 20 秒）。`retry-after` 折算成 `providerRetryAfterMs`，上游 `gd_id` 填进 `requestId`。
-- 胶囊可见性自检：浏览器把判定回报给宿主，`/dumate doctor` 多一行「浏览器胶囊判定」；读不到判定依据时退回显示（不装死）。
+- 胶囊可见性自检：浏览器把判定回报给宿主，`/dazi doctor` 多一行「浏览器胶囊判定」；读不到判定依据时退回显示（不装死）。
 
 ## 0.5.0
 
@@ -304,4 +308,4 @@
 
 ## 0.1.0
 
-- 首版：模型进选择器、积分只读、`/dumate` 命令与三个工具。
+- 首版：模型进选择器、积分只读、`/dazi` 命令与三个工具。

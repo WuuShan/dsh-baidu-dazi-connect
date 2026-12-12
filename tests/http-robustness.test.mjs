@@ -12,7 +12,7 @@ import assert from "node:assert/strict";
 import { Readable } from "node:stream";
 import { pathToFileURL } from "node:url";
 
-const SANDBOX = fs.mkdtempSync(path.join(os.tmpdir(), "dumate-robust-"));
+const SANDBOX = fs.mkdtempSync(path.join(os.tmpdir(), "dazi-robust-"));
 process.env.DSH_HOME = SANDBOX;
 
 const { apply } = await import(pathToFileURL(path.join(import.meta.dirname, "..", "index.js")).href + "?r=" + Date.now());
@@ -22,7 +22,7 @@ const logs = [];
 const disposers = [];
 const ctx = {
   logger: { info: (...a) => logs.push(a.join(" ")), warn: (...a) => logs.push(a.join(" ")), error: (...a) => logs.push(a.join(" ")) },
-  fiber: { entry: { options: { id: "dsh-connect-dumate" } } },
+  fiber: { entry: { options: { id: "dsh-baidu-dazi-connect" } } },
   effect: fn => {
     let r;
     try { r = fn(); } catch { return; }
@@ -40,7 +40,7 @@ const ctx = {
     registerAdapter: () => () => {},
     registerConfigurableProviders: () => () => {},
     registerModelDiscovery: () => () => {},
-    async listProviders() { return [{ id: "dumate" }]; },
+    async listProviders() { return [{ id: "dazi" }]; },
     async listModels() { return []; },
   },
 };
@@ -57,7 +57,7 @@ async function post(body) {
   try { json = JSON.parse(out); } catch { /* 下面单独断言 */ }
   return { code, text: out, json };
 }
-const stateFile = path.join(SANDBOX, "dumate-state.json");
+const stateFile = path.join(SANDBOX, "dazi-state.json");
 const readState = () => JSON.parse(fs.readFileSync(stateFile, "utf8"));
 
 // --- ① 乱传参数：不崩、不外泄、返回必须是 JSON

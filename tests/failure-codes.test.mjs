@@ -9,7 +9,7 @@
 // DSH 升级后如果改名，这个测试会告诉我们哪些码失效了。
 import http from "node:http";
 import assert from "node:assert/strict";
-import { DuMateAdapter, readableFailure, failureFromResponse, resetRateState } from "../lib/adapter.js";
+import { DaziAdapter, readableFailure, failureFromResponse, resetRateState } from "../lib/adapter.js";
 
 const OFFICIAL_CODES = new Set([
   "ABORTED", "ACCOUNT_QUOTA", "ACCOUNT_SIGN_IN_REQUIRED", "ACCOUNT_TOKEN_INVALID", "AUTH",
@@ -42,7 +42,7 @@ function serverFor(status, headers = {}, body) {
     srv.listen(0, "127.0.0.1", () => {
       resolve({
         srv,
-        adapter: new DuMateAdapter({
+        adapter: new DaziAdapter({
           getState: async () => ({ baseURL: `http://127.0.0.1:${srv.address().port}/v1`, authHeader: {}, models, imageInput: {} }),
           resolveImage: async () => null,
         }),
@@ -52,7 +52,7 @@ function serverFor(status, headers = {}, body) {
 }
 
 async function finishOf(adapter) {
-  for await (const c of adapter.stream({ provider: "dumate", model: "glm-5", messages: [{ role: "user", content: "hi" }] })) {
+  for await (const c of adapter.stream({ provider: "dazi", model: "glm-5", messages: [{ role: "user", content: "hi" }] })) {
     if (c.type === "finish") return c;
   }
   return null;
@@ -89,7 +89,7 @@ for (const [label, status, headers, want] of cases) {
 }
 
 // 连不上也不能抛：必须是一条带官方码的 finish
-const dead = new DuMateAdapter({
+const dead = new DaziAdapter({
   getState: async () => ({ baseURL: "http://127.0.0.1:1/v1", authHeader: {}, models, imageInput: {} }),
   resolveImage: async () => null,
 });
@@ -100,7 +100,7 @@ console.log(`${deadOk ? "  ok  " : "  FAIL"} 连不上         ${deadFin?.reason
 
 // 重试策略
 const { srv: s0, adapter: a0 } = await serverFor(200, {}, "{}");
-const policy = a0.providerRetryPolicy("dumate");
+const policy = a0.providerRetryPolicy("dazi");
 const rules = {
   "RATE_LIMIT 可重试": policy.retryableCodes.includes("RATE_LIMIT"),
   "SERVER 可重试": policy.retryableCodes.includes("SERVER"),

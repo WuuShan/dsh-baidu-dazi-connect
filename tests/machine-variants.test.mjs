@@ -17,7 +17,7 @@ const require = createRequire(import.meta.url);
 const ROOT = path.join(import.meta.dirname, "..");
 const up = require(path.join(ROOT, "src/upstream.cjs"));
 
-const box = fs.mkdtempSync(path.join(os.tmpdir(), "dumate-variants-"));
+const box = fs.mkdtempSync(path.join(os.tmpdir(), "dazi-variants-"));
 const APP = path.join(box, "appdata", "qianfan-desktop-app");
 const INNER = path.join(APP, "qianfan_desk_xdg");
 fs.mkdirSync(path.join(INNER, "u-aaa", "config", "opencode"), { recursive: true });
@@ -96,12 +96,12 @@ useApp(APP);
   const dsh = path.join(box, "dsh");
   fs.mkdirSync(dsh, { recursive: true });
   process.env.DSH_HOME = dsh;
-  const kf = path.join(dsh, "dumate-cookies.key");
+  const kf = path.join(dsh, "dazi-cookies.key");
   const goodKey = Buffer.alloc(32, 11);
   fs.writeFileSync(kf, Buffer.alloc(31, 11)); // 模拟同步盘截断成 31 字节
   const broken = fs.readFileSync(kf);
   const cipher = up.encryptCookies(A, goodKey);
-  fs.writeFileSync(path.join(dsh, "dumate-state.json"), JSON.stringify({
+  fs.writeFileSync(path.join(dsh, "dazi-state.json"), JSON.stringify({
     manualCookiesCipher: cipher, manualCookiesAt: Date.now(), manualCookieNames: ["bce-sessionid", "bce-user-info"],
     authSource: "manual", disabledModels: [], routerEnabled: [], imageInput: {}, displayNames: {}, realNames: {},
   }));
@@ -110,13 +110,13 @@ useApp(APP);
   const routes = new Map();
   const ctx = {
     logger: { info: () => {}, warn: () => {}, error: () => {} },
-    fiber: { entry: { options: { id: "dsh-connect-dumate" } } },
+    fiber: { entry: { options: { id: "dsh-baidu-dazi-connect" } } },
     effect: fn => { try { const r = fn(); if (typeof r === "function") return r; if (r && r[Symbol.iterator]) for (const d of r) if (typeof d === "function") return d; } catch { /* */ } },
     emit: () => {}, get: () => undefined,
     inject: (_d, f2) => f2({ commands: { register: () => () => {} }, tools: { register: () => () => {} },
       webServer: { getOrigin: () => "http://x", register: r => { routes.set(r.path, r); return () => routes.delete(r.path); } } }),
     llm: { registerAdapter: () => () => {}, registerConfigurableProviders: () => () => {}, registerModelDiscovery: () => () => {},
-      async listProviders() { return [{ id: "dumate" }]; }, async listModels() { return []; } },
+      async listProviders() { return [{ id: "dazi" }]; }, async listModels() { return []; } },
   };
   apply(ctx, { enabled: true });
   await new Promise(r => setTimeout(r, 2500));

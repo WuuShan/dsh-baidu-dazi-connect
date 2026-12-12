@@ -1,25 +1,25 @@
 {
-  "name": "dsh-connect-dumate",
-  "displayName": "DSH Connect DuMate",
+  "name": "dsh-baidu-dazi-connect",
+  "displayName": "DSH Connect 百度搭子",
   "version": "0.9.26",
   "description": "把你已登录的百度搭子（DuMate）变成 DSH 的模型供应商：模型进选择器、对话默认走云端网关（App 不用开着）、积分余额/消耗/每日签到作只读读数挂在输入框上。支持桌面版登录态或手动导入两个 Cookie 两种登录方式。",
   "keywords": [
     "dsh-plugin",
     "deepseek-harness",
-    "dumate",
+    "dazi",
     "百度搭子",
     "model-provider",
     "credits"
   ],
   "license": "MIT",
-  "author": "seacoral1223",
+  "author": "WuuShan",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/seacoral1223/dsh-connect-dumate.git"
+    "url": "git+https://github.com/WuuShan/dsh-baidu-dazi-connect.git"
   },
-  "homepage": "https://github.com/seacoral1223/dsh-connect-dumate#readme",
+  "homepage": "https://github.com/WuuShan/dsh-baidu-dazi-connect#readme",
   "bugs": {
-    "url": "https://github.com/seacoral1223/dsh-connect-dumate/issues"
+    "url": "https://github.com/WuuShan/dsh-baidu-dazi-connect/issues"
   },
   "type": "module",
   "main": "./index.js",

@@ -127,7 +127,7 @@ const fakeWindow = { __ModuleLoader__: { load: def => { loaded = def; } } };
 globalThis.window = fakeWindow;
 globalThis.fetch = async () => ({
   ok: true,
-  json: async () => ({ ok: true, providerId: "dumate", models: [], profiles: [], credit: null, checks: [] }),
+  json: async () => ({ ok: true, providerId: "dazi", models: [], profiles: [], credit: null, checks: [] }),
 });
 // 把 `const [open, setOpen] = useState(...)` 改写成带名字的探针，于是 seed 可以按
 // **状态变量名**给（open / tab / state），和 hook 的调用顺序彻底无关。
@@ -143,7 +143,7 @@ const instrumented = src.replace(
   'const [$1, $2] = globalThis.__namedHook("$1", ',
 );
 new Function("window", "fetch", "globalThis", instrumented)(fakeWindow, globalThis.fetch, globalThis);
-assert.equal(loaded.id, "dsh-connect-dumate", "模块 id 必须等于包名");
+assert.equal(loaded.id, "dsh-baidu-dazi-connect", "模块 id 必须等于包名");
 
 const ctx = {
   effect: fn => { const r = fn(); if (typeof r === "function") disposers.push(r); },
@@ -170,7 +170,7 @@ assert.deepEqual(names, ["conversation.input.right", "settings.section", "settin
 const page = registered.find(r => r.name === "settings.section");
 const icon = registered.find(r => r.name === "settings.section.icon");
 const pill = registered.find(r => r.name === "conversation.input.right");
-assert.equal(page.id, "dsh-connect-dumate", "设置页 id");
+assert.equal(page.id, "dsh-baidu-dazi-connect", "设置页 id");
 assert.equal(icon.id, page.id, "图标 id 必须等于分栏 id，否则不渲染");
 assert.equal(typeof page.label, "function", "label 要写成 thunk，宿主才会在换语言时重读");
 assert.equal(typeof pill.label, "function");
@@ -205,7 +205,7 @@ for (const [name, props] of tabs) {
 
 // 带数据再渲染一遍：真实形状的数据不能把组件炸掉
 const rich = {
-  ok: true, mode: "auto", providerId: "dumate", channelKind: "gateway", baseURL: "https://x/gateway/apis/v1",
+  ok: true, mode: "auto", providerId: "dazi", channelKind: "gateway", baseURL: "https://x/gateway/apis/v1",
   gatewayToken: { present: true, expiresAt: Date.now() + 3600_000, minutesLeft: 60 },
   account: "测试账号", profiles: [{ profileId: "p1", displayName: "测试账号", usable: true, active: true, selected: true }],
   models: [{ key: "glm-5", displayName: "Glm-5", enabled: true, imageInput: false, contextInput: 1000000, realModel: "deepseek-v4.1-flash" }],
@@ -218,7 +218,7 @@ const rich = {
   },
   accounts: { at: Date.now(), rows: [{ profileId: "p1", displayName: "测试账号", available: 1234.5, bonus: { todaySigned: true } }] },
   checks: [["通道", "gateway"]], autoCheckIn: false, pollIntervalMs: 300000, stateFile: "x",
-  hostView: { dumateListed: true, models: ["glm-5"] }, reasons: [],
+  hostView: { daziListed: true, models: ["glm-5"] }, reasons: [],
   login: {
     authSource: "auto",
     manual: { present: true, readable: true, count: 2, names: ["bce-sessionid", "bce-user-info"], addedAt: Date.now(), sufficient: true, missing: [] },
@@ -244,8 +244,8 @@ console.log("  ok   登录方式区块渲染完整，且没有把 Cookie 值回�
 
 // --- 胶囊：会话没选搭子时渲染 null
 assert.equal(mount(pill.Component, { useProjection: () => ({ next: { provider: "aliyun" } }), t: key => String(key) }), null, "非本插件 provider 必须不渲染");
-assert.ok(mount(pill.Component, { useProjection: () => ({ next: { provider: "dumate" } }), t: key => String(key) }), "选中 dumate 时应渲染");
-assert.ok(mount(pill.Component, { useProjection: () => ({ lastUsed: { provider: "dumate" } }), t: key => String(key) }), "只有 lastUsed 时也要渲染");
+assert.ok(mount(pill.Component, { useProjection: () => ({ next: { provider: "dazi" } }), t: key => String(key) }), "选中 dazi 时应渲染");
+assert.ok(mount(pill.Component, { useProjection: () => ({ lastUsed: { provider: "dazi" } }), t: key => String(key) }), "只有 lastUsed 时也要渲染");
 
 // 点开面板这条分支必须真的渲染得出来。
 // v0.7 在这里裸写了个作用域外的 `t`（那是 apply() 的局部变量），
@@ -255,7 +255,7 @@ assert.equal(typeof pillInject, "function", "胶囊座位要 inject t，否则�
 assert.equal(typeof pillInject().t, "function", "inject 必须真的给出 t");
 
 const tReal = key => String(key);
-const pillProps = { useProjection: () => ({ next: { provider: "dumate" } }), t: tReal };
+const pillProps = { useProjection: () => ({ next: { provider: "dazi" } }), t: tReal };
 const view = renderer(pill.Component, pillProps);
 const closed = view.render();
 assert.ok(closed, "未点开时要渲染出胶囊");
@@ -290,7 +290,7 @@ assert.doesNotThrow(() => { closeBtn.props.onClick(); view.render(); }, "收起�
 
 // 少了注入的 t 也必须渲染得出来（退回内置文案）—— 座位不能因为宿主没注入就整枚消失。
 // 上一版正是这样崩的：Capsule 裸用 apply() 作用域里的 t，点开即 ReferenceError，React 拆掉整个座位。
-const noT = renderer(pill.Component, { useProjection: () => ({ next: { provider: "dumate" } }) }, {}, null, { open: true, state: richState });
+const noT = renderer(pill.Component, { useProjection: () => ({ next: { provider: "dazi" } }) }, {}, null, { open: true, state: richState });
 let degraded = null;
 assert.doesNotThrow(() => { degraded = noT.render(); }, "没有 t 时不该崩");
 // 兜底生效的证据：渲染出来的是内置中文原文（而不是 key），说明它走了 fallbackT

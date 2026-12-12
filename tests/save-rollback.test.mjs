@@ -15,8 +15,8 @@ import assert from "node:assert/strict";
 import { Readable } from "node:stream";
 import { pathToFileURL } from "node:url";
 
-const SANDBOX = fs.mkdtempSync(path.join(os.tmpdir(), "dumate-rollback-"));
-const FILE = path.join(SANDBOX, "dumate-state.json");
+const SANDBOX = fs.mkdtempSync(path.join(os.tmpdir(), "dazi-rollback-"));
+const FILE = path.join(SANDBOX, "dazi-state.json");
 process.env.DSH_HOME = SANDBOX;
 // 强制走 fixture 而不是现读网关：modelViews 的优先级是「实时目录 > lastCatalog > 兜底表」，
 // 不掐掉第一层的话，装了搭子 App 的机器和没装的机器会走不同分支——那就不叫确定性测试。
@@ -44,7 +44,7 @@ const routes = new Map();
 const disposers = [];
 const ctx = {
   logger: { info: () => {}, warn: () => {}, error: () => {} },
-  fiber: { entry: { options: { id: "dsh-connect-dumate" } } },
+  fiber: { entry: { options: { id: "dsh-baidu-dazi-connect" } } },
   effect: fn => {
     let r;
     try { r = fn(); } catch { return; }
@@ -57,7 +57,7 @@ const ctx = {
     webServer: { getOrigin: () => "http://x", register: r => { routes.set(r.path, r); return () => routes.delete(r.path); } },
   }),
   llm: { registerAdapter: () => () => {}, registerConfigurableProviders: () => () => {}, registerModelDiscovery: () => () => {},
-    async listProviders() { return [{ id: "dumate" }]; }, async listModels() { return []; } },
+    async listProviders() { return [{ id: "dazi" }]; }, async listModels() { return []; } },
 };
 apply(ctx, { enabled: true });
 await new Promise(r => setTimeout(r, 2500));

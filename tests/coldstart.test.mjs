@@ -5,17 +5,17 @@ const require = createRequire(import.meta.url);
 const fs = require("node:fs"), path = require("node:path"), os = require("node:os");
 import { pathToFileURL } from "node:url";
 
-// 沙箱状态目录：这个测试会写 dumate-state.json（no-cache 模式更是整份覆盖），
+// 沙箱状态目录：这个测试会写 dazi-state.json（no-cache 模式更是整份覆盖），
 // 跑在真机 ~/.dsh 上会把用户的勾选、显示名和自动签到一起抹掉 —— 之前就发生过。
 const REAL_STATE_DIR = process.env.DSH_HOME || path.join(os.homedir(), ".dsh");
-const SANDBOX = fs.mkdtempSync(path.join(os.tmpdir(), "dumate-coldstart-"));
+const SANDBOX = fs.mkdtempSync(path.join(os.tmpdir(), "dazi-coldstart-"));
 try {
-  const src = path.join(REAL_STATE_DIR, "dumate-state.json");
-  if (fs.existsSync(src)) fs.copyFileSync(src, path.join(SANDBOX, "dumate-state.json"));
+  const src = path.join(REAL_STATE_DIR, "dazi-state.json");
+  if (fs.existsSync(src)) fs.copyFileSync(src, path.join(SANDBOX, "dazi-state.json"));
 } catch { /* 没有副本也可以跑 */ }
 process.env.DSH_HOME = SANDBOX;
 
-const STATE = path.join(SANDBOX, "dumate-state.json");
+const STATE = path.join(SANDBOX, "dazi-state.json");
 const mode = process.argv[2] || "with-cache";
 
 if (mode === "no-cache") {
@@ -33,7 +33,7 @@ const logger = {
 };
 const ctx = {
   logger,
-  fiber: { entry: { options: { id: "dsh-connect-dumate" } } },
+  fiber: { entry: { options: { id: "dsh-baidu-dazi-connect" } } },
   // cordis 契约：普通函数体立刻执行、返回值当 disposer；生成器要跑到底、yield 出 disposer。
   effect: fn => {
     let r;
@@ -58,7 +58,7 @@ apply(ctx, { enabled: true, mode: "gateway", pollIntervalMs: 300000 });
 
 console.log(`[${mode}] 第一次网络刷新还在飞的时候问选择器：`);
 const t0 = Date.now();
-const immediate = await capturedAdapter.listModels("dumate");
+const immediate = await capturedAdapter.listModels("dazi");
 console.log(`   listModels -> ${immediate.length} 个，用时 ${Date.now() - t0}ms；前 4：${immediate.slice(0, 4).map(m => m.id).join(", ")}`);
 // 原先这里只 console.log 耗时、没有任何时间断言，于是 README / tests/README / CHANGELOG
 // 里那三个互相打脸的数字（0.8 秒 / 1ms / 1161ms）一个都没被钉住。
@@ -66,11 +66,11 @@ console.log(`   listModels -> ${immediate.length} 个，用时 ${Date.now() - t0
 const coldMs = Date.now() - t0;
 if (coldMs > 500) { console.log(`FAIL 第一帧等了 ${coldMs}ms（>500）—— 冷启动期间选择器会是空的`); process.exit(1); }
 console.log(`   ok   第一帧 ${coldMs}ms 内交得出目录（上限 500ms）`);
-console.log("   resolveModel(glm-5) ->", JSON.stringify(await capturedAdapter.resolveModel("dumate", "glm-5")));
-console.log("   providerInfo ->", JSON.stringify(capturedAdapter.providerInfo("dumate")));
+console.log("   resolveModel(glm-5) ->", JSON.stringify(await capturedAdapter.resolveModel("dazi", "glm-5")));
+console.log("   providerInfo ->", JSON.stringify(capturedAdapter.providerInfo("dazi")));
 
 await new Promise(r => setTimeout(r, 3500));
-const later = await capturedAdapter.listModels("dumate");
+const later = await capturedAdapter.listModels("dazi");
 console.log(`   3.5 秒后 -> ${later.length} 个`);
 if (!later.length) { console.log("FAIL 刷新后还是空"); process.exit(1); }
 console.log("PASS");

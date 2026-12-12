@@ -12,7 +12,7 @@ import { pathToFileURL } from "node:url";
 const require = createRequire(import.meta.url);
 const upstream = require(path.join(import.meta.dirname, "..", "src/upstream.cjs"));
 
-const SANDBOX = fs.mkdtempSync(path.join(os.tmpdir(), "dumate-disabled-"));
+const SANDBOX = fs.mkdtempSync(path.join(os.tmpdir(), "dazi-disabled-"));
 process.env.DSH_HOME = SANDBOX;
 
 // **自带一份假登录态 + 假上游**。原先这条依赖真机装过搭子：
@@ -52,7 +52,7 @@ const disposers = [];
 let adapter = null;
 const ctx = {
   logger: { info: () => {}, warn: () => {}, error: () => {} },
-  fiber: { entry: { options: { id: "dsh-connect-dumate" } } },
+  fiber: { entry: { options: { id: "dsh-baidu-dazi-connect" } } },
   effect: fn => {
     let r;
     try { r = fn(); } catch { return; }
@@ -84,7 +84,7 @@ const state = await (await routes.get("/api/dumate/state").resource(new Request(
 assert.equal(state.ok, false, "禁用时 state 必须说 ok=false");
 assert.match(state.reasons.join("；"), /已禁用/, `reasons 该点明是开关问题：${state.reasons.join("；")}`);
 
-for (const name of ["dumate_credits", "dumate_models", "dumate_claim_checkin"]) {
+for (const name of ["dazi_credits", "dazi_models", "dazi_claim_checkin"]) {
   const reply = String(await tools[name].execute({}));
   assert.match(reply, /已禁用/, `${name} 在禁用时该回一句「已禁用」，实际：${reply.slice(0, 70)}`);
   assert.doesNotMatch(reply, /读不到积分：未知|Error/, `${name} 不该抛含糊错误`);
@@ -93,7 +93,7 @@ assert.equal(calls.length, 0, "调用工具也不该触发上游请求");
 
 // 对照组：enabled=true 必须真的会发请求，否则上面那个 0 只是计数器没接上
 // 对照组会自己再装一个假上游，这里不需要恢复真实 fetch
-const box2 = fs.mkdtempSync(path.join(os.tmpdir(), "dumate-enabled-"));
+const box2 = fs.mkdtempSync(path.join(os.tmpdir(), "dazi-enabled-"));
 process.env.DSH_HOME = box2;
 // 对照组也走假上游：它要证明的是「计数器接上了」，不是「真能连百度」
 const APP2 = path.join(box2, "app");

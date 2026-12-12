@@ -6,18 +6,18 @@ const fs = require("node:fs"), path = require("node:path"), os = require("node:o
 const { Readable } = require("node:stream");
 import { pathToFileURL } from "node:url";
 
-// 测试必须跑在临时 DSH_HOME 上：这些组件会真的写 dumate-state.json，
+// 测试必须跑在临时 DSH_HOME 上：这些组件会真的写 dazi-state.json，
 // 直接在真机状态文件上跑会改掉用户自己的勾选（这一版之前就干过这事）。
 // 初始副本用真机那份，这样断言里的「切换前后」仍然有意义。
 const REAL_STATE_DIR = process.env.DSH_HOME || path.join(os.homedir(), ".dsh");
-const SANDBOX = fs.mkdtempSync(path.join(os.tmpdir(), "dumate-lifecycle-"));
+const SANDBOX = fs.mkdtempSync(path.join(os.tmpdir(), "dazi-lifecycle-"));
 try {
-  const src = path.join(REAL_STATE_DIR, "dumate-state.json");
-  if (fs.existsSync(src)) fs.copyFileSync(src, path.join(SANDBOX, "dumate-state.json"));
+  const src = path.join(REAL_STATE_DIR, "dazi-state.json");
+  if (fs.existsSync(src)) fs.copyFileSync(src, path.join(SANDBOX, "dazi-state.json"));
 } catch { /* 没副本也行，插件会自己建 */ }
 process.env.DSH_HOME = SANDBOX;
 
-const STATE = path.join(SANDBOX, "dumate-state.json");
+const STATE = path.join(SANDBOX, "dazi-state.json");
 const { apply } = await import(pathToFileURL(path.join(import.meta.dirname, "..", "index.js")).href + "?probe=" + Date.now());
 
 const cleanups = [];
@@ -27,7 +27,7 @@ const providers = [];
 const emitted = [];
 const ctx = {
   logger: { info: () => {}, warn: (...a) => console.log("  warn:", ...a), error: (...a) => console.log("  error:", ...a) },
-  fiber: { entry: { options: { id: "dsh-connect-dumate" } } },
+  fiber: { entry: { options: { id: "dsh-baidu-dazi-connect" } } },
   // cordis 契约：effect 体立刻执行；返回函数=disposer；生成器跑到底，yield 出来的才是 disposer。
   effect: fn => {
     let r;
@@ -63,7 +63,7 @@ await wait(3000);
 
 console.log("mounted: providers=[" + providers.join(",") + "] routes=[" + [...routes.keys()].join(",") + "]");
 console.log("commands=[" + [...commands.keys()].join(",") + "] tools=[" + [...tools.keys()].join(",") + "]");
-if (!providers.includes("dumate")) { console.log("FAIL 供应商没挂上"); process.exit(1); }
+if (!providers.includes("dazi")) { console.log("FAIL 供应商没挂上"); process.exit(1); }
 if (!routes.has("/api/dumate/state")) { console.log("FAIL 路由没挂上"); process.exit(1); }
 
 const state = await (await routes.get("/api/dumate/state").resource(new Request("http://127.0.0.1:64852/api/dumate/state"))).json();
@@ -90,9 +90,9 @@ await callAction({ action: "model", key: "glm-53-flash", enabled: true });
 const back = await (await routes.get("/api/dumate/state").resource(new Request("http://127.0.0.1:64852/api/dumate/state"))).json();
 console.log("toggle back -> enabled=" + back.models.filter(m => m.enabled).length);
 
-console.log("\ndumate_models -> " + (await tools.get("dumate_models").execute({}, {})).split("\n").slice(0, 2).join(" / ").slice(0, 200));
-const doc = await commands.get("dumate").handler({ rawInput: "doctor" });
-console.log("/dumate doctor -> " + doc.kind + " | hostView 在里面: " + /hostView/.test(doc.text));
+console.log("\ndazi_models -> " + (await tools.get("dazi_models").execute({}, {})).split("\n").slice(0, 2).join(" / ").slice(0, 200));
+const doc = await commands.get("dazi").handler({ rawInput: "doctor" });
+console.log("/dazi doctor -> " + doc.kind + " | hostView 在里面: " + /hostView/.test(doc.text));
 console.log("discovery ->", (await ctx.__discover({})).length, "models");
 
 console.log("\n--- 模拟卸载（跑 collected disposers）---");

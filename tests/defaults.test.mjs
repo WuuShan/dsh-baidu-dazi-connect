@@ -11,7 +11,7 @@ import { Readable } from "node:stream";
 import { pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
 
-const SANDBOX = fs.mkdtempSync(path.join(os.tmpdir(), "dumate-defaults-"));
+const SANDBOX = fs.mkdtempSync(path.join(os.tmpdir(), "dazi-defaults-"));
 
 // 素材用**真实 id + 实测后端映射**（2026-11-15 逐个探测的结果）：
 // 五个 id 落同一个后端 flash，两个 id 落 qwen3.8-flash，其余各自独占。
@@ -44,7 +44,7 @@ const fixture = {
   // 故意留一份和兜底不同的 lastCatalog 也无妨：离线走的是兜底那 22 行真 id
   catalogAt: Date.now(),
 };
-fs.writeFileSync(path.join(SANDBOX, "dumate-state.json"), JSON.stringify(fixture));
+fs.writeFileSync(path.join(SANDBOX, "dazi-state.json"), JSON.stringify(fixture));
 process.env.DSH_HOME = SANDBOX;
 
 // 把网络掐掉：不掐的话 Host 一刷新就拿到真网关的 43 个模型，上面那份假目录直接被盖掉，
@@ -60,7 +60,7 @@ const emitted = [];
 const disposers = [];
 const ctx = {
   logger: { info: () => {}, warn: () => {}, error: () => {} },
-  fiber: { entry: { options: { id: "dsh-connect-dumate" } } },
+  fiber: { entry: { options: { id: "dsh-baidu-dazi-connect" } } },
   // 照 cordis 语义：生成器形式在挂载时只跑 body，disposer 留到最后才跑。
   // 当场执行 disposer 等于复现 v0.1「座位自己把自己拆掉」那个 bug。
   effect: fn => {
@@ -80,7 +80,7 @@ const ctx = {
     registerAdapter: () => () => {},
     registerConfigurableProviders: () => () => {},
     registerModelDiscovery: () => () => {},
-    listProviders: async () => [{ id: "dumate" }],
+    listProviders: async () => [{ id: "dazi" }],
     listModels: async () => [],
   },
 };

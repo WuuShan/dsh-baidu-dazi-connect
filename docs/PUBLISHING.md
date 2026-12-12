@@ -27,7 +27,7 @@ GitHub 会**自动**为 tag 生成源码包，不用手动上传 release 资产�
 ### 别人怎么装
 
 ```
-https://codeload.github.com/seacoral1223/dsh-connect-dumate/tar.gz/refs/tags/vX.Y.Z
+https://codeload.github.com/WuuShan/dsh-baidu-dazi-connect/tar.gz/refs/tags/vX.Y.Z
 ```
 
 下载 → 解压 → DSH 的插件管理里 **Plugins → Add plugin** 选那个目录 → **重启 DSH**。
@@ -69,5 +69,5 @@ npm run pack:check        # 看 tarball 到底有哪些文件
 
 ## 卸载/停用要提醒用户的两条
 
-1. **先把 DSH 的默认模型从 `dumate/*` 切走**再移除插件 —— 否则 `agent-default-model` 会留下指向已消失 provider 的幽灵条目，导致每次启动加载失败。
-2. 插件只写 `~/.dsh/dumate-state.json` 与 `~/.dsh/dumate-cookies.key`，卸载不会自动清；想彻底清空就手工删这两个文件。
+1. **先把 DSH 的默认模型从 `dazi/*` 切走**再移除插件 —— 否则 `agent-default-model` 会留下指向已消失 provider 的幽灵条目，导致每次启动加载失败。
+2. 插件只写 `~/.dsh/dazi-state.json` 与 `~/.dsh/dazi-cookies.key`，卸载不会自动清；想彻底清空就手工删这两个文件。

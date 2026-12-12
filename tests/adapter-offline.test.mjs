@@ -2,7 +2,7 @@
 // and a fake OpenAI-compatible SSE server. Nothing here touches the real DuMate app.
 import http from "node:http";
 import assert from "node:assert/strict";
-import { DuMateAdapter, toWireMessages, mapUsage } from "../lib/adapter.js";
+import { DaziAdapter, toWireMessages, mapUsage } from "../lib/adapter.js";
 
 const PORT = await new Promise(resolve => {
   const s = http.createServer((req, res) => {
@@ -67,12 +67,12 @@ const noImg = await toWireMessages({
 assert.equal(typeof noImg[0].content, "string");
 
 // --- 2. streaming chunks
-const adapter = new DuMateAdapter({
+const adapter = new DaziAdapter({
   getState: async () => ({ baseURL: `http://127.0.0.1:${PORT}/v1`, models, imageInput: { "glm-5": false, "kimi-k3": true } }),
   resolveImage: async () => null,
 });
 const seen = [];
-for await (const chunk of adapter.stream({ provider: "dumate", model: "kimi-k3", messages: [{ role: "user", content: [{ type: "text", text: "hi" }] }] })) {
+for await (const chunk of adapter.stream({ provider: "dazi", model: "kimi-k3", messages: [{ role: "user", content: [{ type: "text", text: "hi" }] }] })) {
   seen.push(chunk);
 }
 const types = seen.map(c => c.type);
@@ -92,24 +92,24 @@ assert.ok(Array.isArray(globalThis.__lastBody.messages));
 assert.equal(globalThis.__lastBody.messages[0].role, "user");
 
 // --- 3. catalog surface
-const listed = await adapter.listModels("dumate");
+const listed = await adapter.listModels("dazi");
 assert.deepEqual(listed.map(m => m.id), ["glm-5", "kimi-k3"]);
 assert.deepEqual(listed[1].inputModalities, ["text", "image"]);
-const resolved = await adapter.resolveModel("dumate", "kimi-k3");
+const resolved = await adapter.resolveModel("dazi", "kimi-k3");
 assert.equal(resolved.context.contextWindow, 1048576);
 assert.equal(resolved.defaultMaxTokens, 32768);
 // 目录里没有的模型**不能抛**：宿主 buildModelCatalog 对每个 provider 单独 try/catch，
 // 抛错会把整组从选择器里抹掉。现在按保守值应答。
-const ghost = await adapter.resolveModel("dumate", "nope");
+const ghost = await adapter.resolveModel("dazi", "nope");
 assert.equal(ghost.id, "nope");
 assert.ok(ghost.context.contextWindow > 0, "未知模型也要给出正整数上下文窗口");
 assert.equal(ghost.name, "nope");
 // 同理：一条都不启用时也不能返回空数组
-const noneEnabled = new DuMateAdapter({
+const noneEnabled = new DaziAdapter({
   getState: async () => ({ baseURL: "http://x/v1", models: models.map(m => ({ ...m, enabled: false })), imageInput: {} }),
   resolveImage: async () => null,
 });
-assert.ok((await noneEnabled.listModels("dumate")).length > 0, "全关时也要有兜底目录，否则整组被隐藏");
+assert.ok((await noneEnabled.listModels("dazi")).length > 0, "全关时也要有兜底目录，否则整组被隐藏");
 assert.equal(mapUsage({ prompt_tokens: 100, prompt_tokens_details: { cached_tokens: 40 }, completion_tokens: 7 }).inputTokens, 60);
 
 console.log("adapter offline test: PASS", `(${types.length} chunks, ${wire.length} wire msgs)`);

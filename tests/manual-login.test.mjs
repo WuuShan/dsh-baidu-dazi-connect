@@ -61,7 +61,7 @@ assert.ok(typeof token === "string" && token.length > 20, "手动导入的 Cooki
 console.log(`  ok   只用粘回来的 Cookie 换到网关 token（长度 ${token.length}）`);
 
 // --- Host 层：导入 / 切换 / 清除 + 明文不外泄
-const SANDBOX = fs.mkdtempSync(path.join(os.tmpdir(), "dumate-manual-login-"));
+const SANDBOX = fs.mkdtempSync(path.join(os.tmpdir(), "dazi-manual-login-"));
 process.env.DSH_HOME = SANDBOX;
 const { apply } = await import(pathToFileURL(path.join(import.meta.dirname, "..", "index.js")).href + "?ml=" + Date.now());
 
@@ -71,7 +71,7 @@ const disposers = [];
 let adapter = null;
 const ctx = {
   logger: { info: (...a) => logs.push(a.join(" ")), warn: (...a) => logs.push(a.join(" ")), error: (...a) => logs.push(a.join(" ")) },
-  fiber: { entry: { options: { id: "dsh-connect-dumate" } } },
+  fiber: { entry: { options: { id: "dsh-baidu-dazi-connect" } } },
   effect: fn => {
     let r; try { r = fn(); } catch { return; }
     if (typeof r === "function") disposers.push(r);
@@ -184,21 +184,21 @@ console.log(`  ok   切到 manual 后通道仍通（目录 ${s2.models.length} �
 const bogus = await action({ action: "login", kind: "source", value: "wechat" });
 assert.equal(bogus.ok, false);
 
-const onDisk = fs.readFileSync(path.join(SANDBOX, "dumate-state.json"), "utf8");
+const onDisk = fs.readFileSync(path.join(SANDBOX, "dazi-state.json"), "utf8");
 assert.match(onDisk, /manualCookiesCipher/, "存的是密文");
 for (const v of secretValues) {
   assert.ok(!onDisk.includes(v), "状态文件里不许出现 Cookie 明文");
   assert.ok(!JSON.stringify(s2).includes(v), "返回值里不许出现 Cookie 明文");
   assert.ok(!logs.some(l => l.includes(v)), "日志里不许出现 Cookie 明文");
 }
-assert.ok(fs.statSync(path.join(SANDBOX, "dumate-cookies.key")).size === 32, "密钥文件应独立存在且 32 字节");
+assert.ok(fs.statSync(path.join(SANDBOX, "dazi-cookies.key")).size === 32, "密钥文件应独立存在且 32 字节");
 console.log("  ok   明文只存在于内存：状态文件、返回值、日志三处逐值比对均无");
 
 const clr = await action({ action: "login", kind: "clear" });
 assert.equal(clr.ok, true);
 const s3 = await state();
 assert.equal(s3.login.manual.present, false);
-assert.ok(!/manualCookiesCipher":"[^"]+/.test(fs.readFileSync(path.join(SANDBOX, "dumate-state.json"), "utf8")), "清除后密文要真的没了");
+assert.ok(!/manualCookiesCipher":"[^"]+/.test(fs.readFileSync(path.join(SANDBOX, "dazi-state.json"), "utf8")), "清除后密文要真的没了");
 console.log("  ok   清除后密文从文件里消失");
 
 await action({ action: "login", kind: "source", value: "auto" });

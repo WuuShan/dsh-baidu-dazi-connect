@@ -4,13 +4,13 @@
 
 一条命令跑全部：**`npm test`**。`npm run check` = 语法检查 + 全部；`npm run publish:check` 再叠加元数据 / GitHub 仓库存在性 / 版本重复 / 隐私 / 发布完整性。`prepublishOnly` 挂的是 `npm run check` —— **回归不过就发不出去**，这是刻意的。
 
-> **所有会写状态文件的用例都先在 `mkdtemp` 沙箱里隔离 `DSH_HOME`。** 曾经有用例直接写真机 `~/.dsh/dumate-state.json`，把 Coral 的勾选改掉了 —— 那种测试报错的是用户的设置，不是断言。
+> **所有会写状态文件的用例都先在 `mkdtemp` 沙箱里隔离 `DSH_HOME`。** 曾经有用例直接写真机 `~/.dsh/dazi-state.json`，把 Coral 的勾选改掉了 —— 那种测试报错的是用户的设置，不是断言。
 
 | 脚本 | 钉住的约束 |
 | --- | --- |
 | `adapter-offline.test.mjs` | 假 OpenAI SSE 服务：DSH 消息 → wire 映射（system / developer / user+file / assistant+tool_calls / tool 结果 / 图片另起 user / 不支持图片时不塞 `image_url`）；SSE → StreamChunk 顺序且 `finish` 必须最后；`stream_options.include_usage` 与 usage 折算（缓存命中从 `prompt_tokens` 减出）；目录里没有的模型**不抛**且给正整数窗口 |
 | `failure-codes.test.mjs` | 失败码必须落在 `dsh-llm/error.ts` 的官方表内：429→`RATE_LIMIT`、402→`QUOTA`、401/403→`AUTH`、5xx→`SERVER`、400→`INVALID_REQUEST`、连不上→`TRANSPORT`、超时→`TIMEOUT`；`retry-after` 折算 `providerRetryAfterMs`、`gd_id` 填 `requestId`；`providerRetryPolicy` 只把可恢复码放进重试名单，`AUTH`/`QUOTA`/半截流 `STREAM_CLOSED` 不重试。**起因是搭子回 429 把一整轮对话打死且零重试** |
-| `lifecycle.test.mjs` | 挂载后 `providers=[dumate]` + 两条同源路由 + 命令 + 三个工具都在，`llm/models-updated` 已发出，跨源 POST 403，`action=bogus` 报错路径正确；跑完 disposer 后 providers/routes 全释放。**专门钉 v0.1「挂载即释放」那个 bug** |
+| `lifecycle.test.mjs` | 挂载后 `providers=[dazi]` + 两条同源路由 + 命令 + 三个工具都在，`llm/models-updated` 已发出，跨源 POST 403，`action=bogus` 报错路径正确；跑完 disposer 后 providers/routes 全释放。**专门钉 v0.1「挂载即释放」那个 bug** |
 | `coldstart.test.mjs` | 第一次网络刷新还在飞的时候问 `listModels()`：必须当场交出非空目录（走缓存 ~1ms；缓存清空后 ≤3s） |
 | `fresh-machine.test.mjs` | 没装 App + 状态文件不存在 + `inspect()` 强制抛 → 仍有模型可列、`resolveModel` 不抛。因为宿主 `buildModelCatalog` 会把零模型或抛错的 provider **整组隐藏** |
 | `foreign-machine.test.mjs` | 五种残缺环境（目录不存在 / `auth.json` 非法 / 无账号档 / `.cookie-key` 长度错 / 密文解不开）+ 完全没装搭子：都不崩、都有目录、**错误文案必须是能照着做下一步的人话** |

@@ -6,23 +6,23 @@
 
 ```powershell
 # ① 下载并解压（Windows 10/11 自带 tar；macOS / Linux 同命令）
-curl -L -o dumate.tgz https://codeload.github.com/seacoral1223/dsh-connect-dumate/tar.gz/refs/tags/v0.9.19
-tar -xzf dumate.tgz
-# 解压出来是目录：dsh-connect-dumate-0.9.17
+curl -L -o dazi.tgz https://codeload.github.com/WuuShan/dsh-baidu-dazi-connect/tar.gz/refs/tags/v0.9.19
+tar -xzf dazi.tgz
+# 解压出来是目录：dsh-baidu-dazi-connect-0.9.17
 ```
 
 **②** DSH → 插件管理 → **Add plugin（添加插件）** → 选中上面那个目录
 **③** **重启 DSH**（不重启就是"装了但什么都没有"的头号原因）
 
 > ⚠️ 不要用 `npm i -g`：全局安装不会把 bundle 注册进 DSH 的 profile。
-> 会用 git 也可以：`git clone --branch v0.9.19 https://github.com/seacoral1223/dsh-connect-dumate.git`
+> 会用 git 也可以：`git clone --branch v0.9.19 https://github.com/WuuShan/dsh-baidu-dazi-connect.git`
 
 ## 装好后应该看到这四样
 
 1. 模型选择器里出现 **百度搭子 DuMate** 一组（默认 11 个模型）
 2. 选中其中任意模型时，输入框上出现**积分胶囊**（选别的模型就不出现，这是设计）
 3. **设置 → 百度搭子** 有账号 / 积分 / 模型 / 能力 / 诊断 五个分栏
-4. 对话里打 `/dumate doctor` 出诊断表（第一行就是插件版本，方便报障）
+4. 对话里打 `/dazi doctor` 出诊断表（第一行就是插件版本，方便报障）
 
 ## 没装桌面版也能用
 

@@ -3,9 +3,9 @@
 AGENTS.md
 
 # 本地状态与凭据（插件其实写在 ~/.dsh，这里只是防止有人手滑把副本放进目录）
-dumate-state.json
+dazi-state.json
 *.state.json
-.dumate-*
+.dazi-*
 *.tgz
 *.zip
 

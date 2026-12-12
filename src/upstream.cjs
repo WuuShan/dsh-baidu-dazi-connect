@@ -1,6 +1,6 @@
 "use strict";
 /**
- * dsh-connect-dumate / upstream.cjs —— 百度搭子（DuMate）上游读写核心
+ * dsh-baidu-dazi-connect / upstream.cjs —— 百度搭子（DuMate）上游读写核心
  *
  * 两条可用通道（2026-11-15 实测）：
  *
@@ -321,7 +321,7 @@ function cloudHeaders(cookies, hostname, meta, version) {
   };
   if (meta.deviceId) h["X-Dumate-Device-Id"] = meta.deviceId;
   if (meta.channel) h["X-Dumate-Channel"] = meta.channel;
-  if (version) h["dumate-version"] = version;
+  if (version) h["dazi-version"] = version;
   const cookie = buildCookieHeader(cookies, hostname);
   if (cookie) h.Cookie = cookie;
   const csrf = extractCsrfToken(cookies, hostname);
@@ -377,7 +377,7 @@ function normalizeModelEntries(list) {
 }
 
 /** 内部/工具模型不进选择器：那是 App 自己的流水线（按 key 判，glm-5 的上游 id 是 model-text 这种别名）。 */
-const INTERNAL_MODEL_RE = /^(model-[a-z0-9._-]+$|llm-mock$|qwen3-embedding|qwen3-reranker|dumate-image|qianfan-ocr)/i;
+const INTERNAL_MODEL_RE = /^(model-[a-z0-9._-]+$|llm-mock$|qwen3-embedding|qwen3-reranker|dazi-image|qianfan-ocr)/i;
 function isUserFacingModel(m) { return !INTERNAL_MODEL_RE.test(m.key); }
 
 /**
@@ -655,7 +655,7 @@ function listProfiles() {
       dir,
       profiles: [],
       reason: e.code === "ENOENT"
-        ? `这台机器还没登录过百度搭子：${dir} 里没有 auth.json。请安装桌面版（https://www.dumate.cn/download）并登录一次，然后回到 DSH 在「设置 → 百度搭子」点刷新`
+        ? `这台机器还没登录过百度搭子：${dir} 里没有 auth.json。请安装桌面版（https://www.dazi.cn/download）并登录一次，然后回到 DSH 在「设置 → 百度搭子」点刷新`
         : `${dir} 里的 auth.json 读不了（${e.message}）：文件可能损坏或正被 App 重写。请先在搭子里退出再重新登录一次；若反复如此，把这段原样贴进问题反馈`,
     };
   }
@@ -775,7 +775,7 @@ async function inspect(opts = {}) {
     return {
       ok: false, mode, reasons: [
         "没在这台机器上找到百度搭子的登录数据。这个插件不注册账号、不代你登录。两条出路：",
-        "① 装桌面版并登录一次（下载页 https://www.dumate.cn/download）；",
+        "① 装桌面版并登录一次（下载页 https://www.dazi.cn/download）；",
         "② 不想装桌面版就用「手动导入 Cookie」：浏览器登录 https://console.bce.baidu.com 后，从 DevTools → Application → Cookies 复制 bce-sessionid 与 bce-user-info 两个值，粘进 设置 → 百度搭子 → 账号。",
         `找过这些地方：${userDataCandidates().join("、")}`,
       ],

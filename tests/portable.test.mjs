@@ -66,7 +66,7 @@ check("DUMATE_USER_DATA 严格生效：只认它，不退回扫全机", custom.l
 
 // 显式指定的目录不存在时，必须说清是「这个目录」没有，而不是悄悄用别的登录态跑起来
 const savedEnv = { HOME: process.env.HOME, XDG: process.env.XDG_CONFIG_HOME, DUM: process.env.DUMATE_USER_DATA };
-process.env.DUMATE_USER_DATA = path.join(os.tmpdir(), "dumate-strict-missing-dir");
+process.env.DUMATE_USER_DATA = path.join(os.tmpdir(), "dazi-strict-missing-dir");
 let strictDir = "unset";
 try { strictDir = upstream.userDataDir(); } catch { strictDir = "THREW"; }
 // 赋 undefined 会变成字符串 "undefined" 污染后面的推导，必须 delete
@@ -181,7 +181,7 @@ check(`发布集里没有本机隐私值与凭据样式（比对 ${scanned.lengt
   assert.ok(hitBy(`cd C:\\Users\\${user}\\Documents\\x`, user), "整词匹配必须仍能抓到真实家目录");
   assert.ok(hitBy(`home is ${user} here`, user), "单独出现的用户名要能抓到");
   if (user !== `${user}1223`) {
-    assert.ok(!hitBy(`https://github.com/${user}1223/dsh-connect-dumate`, user), "长 handle 里的子串不该误报");
+    assert.ok(!hitBy(`https://github.com/${user}1223/dsh-baidu-dazi-connect`, user), "长 handle 里的子串不该误报");
   }
   console.log("  ok   整词匹配双向验证：真路径仍抓得住，合法 handle 不误报");
 }
@@ -227,7 +227,7 @@ check("诊断/界面里的家目录一律缩成 ~", !/stateFile:\s*stateFile\(\)
   const cases = [
     [`${home}\\AppData\\Local\\Temp\\x`, "~/AppData/Local/Temp/x"],
     [`找过这些地方：${home}\\AppData\\Roaming\\qianfan-desktop-app`, "找过这些地方：~/AppData/Roaming/qianfan-desktop-app"],
-    [`EPERM: rename '${home}\\.dsh\\dumate-state.json'`, "EPERM: rename '~/.dsh/dumate-state.json'"],
+    [`EPERM: rename '${home}\\.dsh\\dazi-state.json'`, "EPERM: rename '~/.dsh/dazi-state.json'"],
   ];
   for (const [input, want] of cases) {
     const got = tidyText(input);
@@ -255,7 +255,7 @@ if (!pkg.repository) warns.push("缺 repository / homepage / author：要仓库�
 
 // 文档不许引用发布集之外的路径（别人拿到包打不开那些链接）
 const readme = fs.readFileSync(path.join(ROOT, "README.md"), "utf8");
-const dangling = [...readme.matchAll(/tmp\/dumate\/[\w.-]+/g)].map(m => m[0]);
+const dangling = [...readme.matchAll(/tmp\/dazi\/[\w.-]+/g)].map(m => m[0]);
 check("README 不引用发布集外的 tmp/ 路径", dangling.length === 0, dangling.slice(0, 3).join(", "));
 // 具体余额这类账号专属数字不该进公开文档
 check("README 没有大额余额样式的数字", !/\b\d{2},\d{3}\.\d{2}\b/.test(readme));
@@ -269,7 +269,7 @@ check("files 里没有状态文件/临时产物", !(pkg.files ?? []).some(f => /
 
 const patchText = fs.readFileSync(path.join(ROOT, "cordis.patch.yml"), "utf8");
 check("cordis.patch.yml 用 insert，不 replace 用户配置", /insert:/.test(patchText) && !/replace:/.test(patchText));
-check("patch 里的 providerId 与代码默认一致", /providerId:\s*dumate/.test(patchText));
+check("patch 里的 providerId 与代码默认一致", /providerId:\s*dazi/.test(patchText));
 
 for (const rel of REQUIRED.filter(r => /\.(js|cjs)$/.test(r))) {
   const t = fs.readFileSync(path.join(ROOT, rel), "utf8");
@@ -282,7 +282,7 @@ check("四个运行文件都不静态 import DSH 包（link 安装解析不到 a
 }));
 const adapterText = fs.readFileSync(path.join(ROOT, "lib/adapter.js"), "utf8");
 check("适配器里的动态 import 有 try 兜底", /try\s*\{[\s\S]{0,200}@deepseek-ai\/dsh-llm/.test(adapterText));
-check("UA 版本号不写死在旧版（每次请求都发给上游）", !/dsh-connect-dumate\/0\.[0-7]\.\d/.test(adapterText) || /version/.test(adapterText));
+check("UA 版本号不写死在旧版（每次请求都发给上游）", !/dsh-baidu-dazi-connect\/0\.[0-7]\.\d/.test(adapterText) || /version/.test(adapterText));
 
 for (const rel of ["index.js", "src/upstream.cjs"]) {
   const t = fs.readFileSync(path.join(ROOT, rel), "utf8");
@@ -301,7 +301,7 @@ check("运行期写操作只落在 DSH_HOME 内（状态文件 + 密钥文件）
 // 正面确认：确实只有这两类落点，且都在同一个目录下
 {
   const t = fs.readFileSync(path.join(ROOT, "index.js"), "utf8");
-  check("密钥文件与状态文件同目录（都在 DSH_HOME 下）", /dumate-cookies\.key/.test(t) && /dumate-state\.json/.test(t) && /DSH_HOME/.test(t));
+  check("密钥文件与状态文件同目录（都在 DSH_HOME 下）", /dazi-cookies\.key/.test(t) && /dazi-state\.json/.test(t) && /DSH_HOME/.test(t));
 }
 
 const clientText = fs.readFileSync(path.join(ROOT, "client.js"), "utf8");

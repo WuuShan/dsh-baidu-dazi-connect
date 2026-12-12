@@ -17,7 +17,7 @@ import { pathToFileURL } from "node:url";
 const require = createRequire(import.meta.url);
 const upstream = require(path.join(import.meta.dirname, "..", "src/upstream.cjs"));
 
-const SANDBOX = fs.mkdtempSync(path.join(os.tmpdir(), "dumate-claim-"));
+const SANDBOX = fs.mkdtempSync(path.join(os.tmpdir(), "dazi-claim-"));
 process.env.DSH_HOME = SANDBOX;
 
 // 造一份**假但形状正确**的 App 登录态：签到要先有 cloud 客户端才会走到 POST。
@@ -76,7 +76,7 @@ const routes = new Map();
 const disposers = [];
 const ctx = {
   logger: { info: () => {}, warn: () => {}, error: () => {} },
-  fiber: { entry: { options: { id: "dsh-connect-dumate" } }, },
+  fiber: { entry: { options: { id: "dsh-baidu-dazi-connect" } }, },
   effect: fn => {
     let r;
     try { r = fn(); } catch { return; }
@@ -89,7 +89,7 @@ const ctx = {
     webServer: { getOrigin: () => "http://x", register: r => { routes.set(r.path, r); return () => routes.delete(r.path); } },
   }),
   llm: { registerAdapter: () => () => {}, registerConfigurableProviders: () => () => {}, registerModelDiscovery: () => () => {},
-    async listProviders() { return [{ id: "dumate" }]; }, async listModels() { return []; } },
+    async listProviders() { return [{ id: "dazi" }]; }, async listModels() { return []; } },
 };
 apply(ctx, { enabled: true });
 await new Promise(r => setTimeout(r, 2000));
@@ -130,7 +130,7 @@ assert.equal(posts, 1, `昨天签过不该挡住今天（实际发了 ${posts} �
 console.log("  ok   昨天的签到读数不会挡住今天的领取");
 
 // --- ④ 上游"接受"了但没到账：必须报"没核实到账"，不能报成功
-// （融合自 dsh-connect-dumate-points 的做法：Never report a claim we cannot see。
+// （融合自 dsh-baidu-dazi-connect-points 的做法：Never report a claim we cannot see。
 //   `loginBonus` 回 `result: true` 只代表调用被接受，不代表奖励到账。）
 {
   grantOnClaim = false;                 // 上游收下请求，但签到读数一动不动

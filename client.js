@@ -1,5 +1,5 @@
 /**
- * dsh-connect-dumate / client.js —— 浏览器半段
+ * dsh-baidu-dazi-connect / client.js —— 浏览器半段
  *
  * 两个座位：
  *  1. `conversation.input.right`（出厂零占用）：只读积分胶囊，且只在会话选中百度搭子时出现；
@@ -12,13 +12,13 @@
  * 数据全部来自插件自己的同源接口 /api/dumate/state，写操作走 /api/dumate/action。
  */
 window.__ModuleLoader__.load({
-  id: "dsh-connect-dumate",
+  id: "dsh-baidu-dazi-connect",
   factory(require) {
     const React = require("react");
     const { createElement: h, useState, useEffect, useCallback, useRef } = React;
 
-    const NS = "settings.dumate";
-    const SECTION_ID = "dsh-connect-dumate";
+    const NS = "settings.dazi";
+    const SECTION_ID = "dsh-baidu-dazi-connect";
     const COPY = {
       zh: {
         "nav.panel": "百度搭子",
@@ -64,7 +64,7 @@ window.__ModuleLoader__.load({
         "login.clear": "清除手动 Cookie",
         "login.okPrefix": "已导入并验证通过（",
         "login.okSuffix": " 条）",
-        "login.storage": "存法：Cookie 用随机密钥（AES-256-GCM）加密后写进 ~/.dsh/dumate-state.json，密钥单独放 ~/.dsh/dumate-cookies.key，明文只在内存里短暂存在、不写日志也不回传给页面。这和桌面版自己的保护水平一样：能挡住「备份/截图/贴日志时带出去」这类意外，挡不住能读你用户目录里这两个文件的程序。不想留就点清除。",
+        "login.storage": "存法：Cookie 用随机密钥（AES-256-GCM）加密后写进 ~/.dsh/dazi-state.json，密钥单独放 ~/.dsh/dazi-cookies.key，明文只在内存里短暂存在、不写日志也不回传给页面。这和桌面版自己的保护水平一样：能挡住「备份/截图/贴日志时带出去」这类意外，挡不住能读你用户目录里这两个文件的程序。不想留就点清除。",
         "credits.available": "可用积分",
         "credits.24h": "24 小时消耗",
         "credits.7d": "7 天消耗",
@@ -74,7 +74,7 @@ window.__ModuleLoader__.load({
         "credits.bonus.signed": "今日已签到",
         "credits.bonus.unsigned": "今日未签到",
         "credits.bonus.claim": "领取今日签到",
-        "credits.bonus.note": "签到会真实领取上游积分，一天一次；只有点这个按钮（或显式调用 dumate_claim_checkin）才会发生。",
+        "credits.bonus.note": "签到会真实领取上游积分，一天一次；只有点这个按钮（或显式调用 dazi_claim_checkin）才会发生。",
         "credits.recent": "近 7 天消耗明细",
         "credits.refresh": "刷新",
         "models.hint": "勾选是即时生效的（不落「草稿」）：关掉的路由不会出现在模型选择器里。上下文窗口与图片能力都取自上游目录原值，插件不改。",
@@ -193,7 +193,7 @@ window.__ModuleLoader__.load({
         "login.clear": "Clear pasted cookies",
         "login.okPrefix": "Imported and verified (",
         "login.okSuffix": " cookies)",
-        "login.storage": "How it is stored: the cookies are encrypted with a random AES-256-GCM key into ~/.dsh/dumate-state.json, the key lives separately in ~/.dsh/dumate-cookies.key, and plaintext exists only briefly in memory — never logged, never sent back to the page. That is the same protection level as the desktop app itself: it stops accidents like backups, screenshots or pasted logs, not a program that can already read both files in your user directory. Press clear if you would rather not keep it.",
+        "login.storage": "How it is stored: the cookies are encrypted with a random AES-256-GCM key into ~/.dsh/dazi-state.json, the key lives separately in ~/.dsh/dazi-cookies.key, and plaintext exists only briefly in memory — never logged, never sent back to the page. That is the same protection level as the desktop app itself: it stops accidents like backups, screenshots or pasted logs, not a program that can already read both files in your user directory. Press clear if you would rather not keep it.",
         "credits.available": "Available credits",
         "credits.24h": "Spend (24h)",
         "credits.7d": "Spend (7d)",
@@ -203,7 +203,7 @@ window.__ModuleLoader__.load({
         "credits.bonus.signed": "Checked in today",
         "credits.bonus.unsigned": "Not checked in today",
         "credits.bonus.claim": "Claim daily check-in",
-        "credits.bonus.note": "Claiming really grants upstream credits, once a day; it only happens when you press this (or call dumate_claim_checkin).",
+        "credits.bonus.note": "Claiming really grants upstream credits, once a day; it only happens when you press this (or call dazi_claim_checkin).",
         "credits.recent": "Last 7 days of spend",
         "credits.refresh": "Refresh",
         "models.hint": "Toggles apply immediately: a disabled route disappears from the picker. Context windows and image capability come straight from the upstream catalog.",
@@ -349,7 +349,7 @@ window.__ModuleLoader__.load({
     };
 
     async function readState(view) {
-      // view：把浏览器这边的可见性判定回报给宿主，/dumate doctor 才说得出「为什么没出现」。
+      // view：把浏览器这边的可见性判定回报给宿主，/dazi doctor 才说得出「为什么没出现」。
       const q = view ? `?view=${encodeURIComponent(view)}` : "";
       const res = await fetch(`/api/dumate/state${q}`, { credentials: "same-origin", headers: { accept: "application/json" } });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -460,7 +460,7 @@ window.__ModuleLoader__.load({
           h("div", { style: { display: "flex", gap: 8, flexWrap: "wrap", margin: "6px 0 10px" } },
             [["auto", t("login.auto")], ["app", t("login.app")], ["manual", t("login.manual")]].map(([v, label]) => h("label", { key: v, style: { display: "flex", alignItems: "center", gap: 5, cursor: "pointer" } },
               h("input", {
-                type: "radio", name: "dumate-auth-source", value: v,
+                type: "radio", name: "dazi-auth-source", value: v,
                 checked: (login?.authSource ?? "auto") === v, disabled: busy,
                 onChange: () => run({ action: "login", kind: "source", value: v }, false),
               }), h("span", null, label)))),
@@ -735,16 +735,16 @@ window.__ModuleLoader__.load({
       const timerRef = useRef(null);
 
       // 会话当前选中的是哪个 provider —— 决定这枚胶囊到底出不出现。
-      // 默认认 dumate；宿主那边若把 providerId 改了，靠下面那次一次性探测补进来
+      // 默认认 dazi；宿主那边若把 providerId 改了，靠下面那次一次性探测补进来
       // （不可见时也要探一次，否则「要先可见才知道 id」会成死循环）。
       const projection = typeof useProjection === "function" ? useProjection("modelSelection") : undefined;
-      const myIds = [...new Set(["dumate", state?.providerId, probedId].filter(Boolean))];
+      const myIds = [...new Set(["dazi", state?.providerId, probedId].filter(Boolean))];
       const selected = selectedProviderOf(projection);
       // 安全阀：这个座位压根没把 useProjection 注进来时（宿主换了 props 形状），
       // 一律显示比永远不显示好 —— 静默消失是最难查的那种坏法。
       const canTell = typeof useProjection === "function";
       const visible = canTell ? shouldShowPill(projection, myIds) : true;
-      // 把浏览器这边的判定原样带回去，/dumate doctor 才答得出「为什么没出现」。
+      // 把浏览器这边的判定原样带回去，/dazi doctor 才答得出「为什么没出现」。
       viewRef.current = `canTell=${canTell};selected=${selected ?? "-"};visible=${visible}`;
 
       useEffect(() => {
@@ -782,11 +782,11 @@ window.__ModuleLoader__.load({
 
       return h(React.Fragment, null,
         h("button", {
-          className: "dsm-dumate-capsule", style: style.pill,
+          className: "dsm-dazi-capsule", style: style.pill,
           title: ready ? `${t("panel.tooltipReady")} · ${state?.account ?? ""}` : `${t("panel.tooltipPrefix")}：${(state?.reasons?.[0] ?? t("common.loading")).slice(0, 90)}`,
           onClick: () => setOpen(v => !v),
         }, h("span", { style: style.dot(state?.ok === true) }), h("span", null, `DM · ${pillText}`)),
-        open ? h("div", { id: "dsh-dumate-overlay-root" },
+        open ? h("div", { id: "dsh-dazi-overlay-root" },
           h(Panel, {
             t, state, busy, error,
             onClose: () => setOpen(false),
@@ -797,7 +797,7 @@ window.__ModuleLoader__.load({
 
     /* ---------------------------------------------------------------- 注册 */
 
-    function DuMateIcon(props) {
+    function DaziIcon(props) {
       const size = props?.size ?? 16;
       return h("svg", { width: size, height: size, viewBox: "0 0 36 36", fill: "none", "aria-hidden": "true" },
         h("path", { d: "M14.6 7.4c3.9 0 7.1 2.9 7.5 6.7", stroke: "#2F6FED", strokeWidth: 2.6, strokeLinecap: "round" }),
@@ -811,7 +811,7 @@ window.__ModuleLoader__.load({
     return {
       inject: ["slots", "locale"],
       apply(ctx) {
-        ctx.effect(() => ctx.locale.register(NS, COPY), "dumate: copy");
+        ctx.effect(() => ctx.locale.register(NS, COPY), "dazi: copy");
         const t = ctx.locale.bind(NS);
 
         // 设置页 + 图标：两个注册共用同一个 id，图标只在页面存在时可寻址。
@@ -823,13 +823,13 @@ window.__ModuleLoader__.load({
           }, SettingsPage);
           const disposeIcon = ctx.slots.inject("settings.section.icon", () => ctx.slots.register({
             name: "settings.section.icon", id: SECTION_ID, locale: NS,
-          }, props => h(DuMateIcon, { size: props?.size ?? 16 })));
+          }, props => h(DaziIcon, { size: props?.size ?? 16 })));
           return () => { try { disposeIcon(); } catch {} try { disposePage(); } catch {} };
         });
 
         ctx.slots.inject("conversation.input.right", () => ctx.slots.register({
           name: "conversation.input.right",
-          id: "dsh-connect-dumate-credits",
+          id: "dsh-baidu-dazi-connect-credits",
           order: 4,
           label: () => t("capsule.title"),
           locale: NS,

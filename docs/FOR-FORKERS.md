@@ -111,7 +111,7 @@ POST api/dumate/points/loginBonus       # 全套接口里唯一的写操作
 `http://127.0.0.1:<随机端口>/api/qianfanproxy/v1`，无鉴权头，SSE 正常，增量含 `reasoning_content`。
 端口与目录来自上面那个 `opencode.json` 的 `provider.QianfanPersonalQuota`（App 每次启动重写）。
 
-**别指望把 `dumate-main-server.exe` 单独常驻** —— 它自检完就 `App exit(0)`（要 Electron 那侧的完整
+**别指望把 `dazi-main-server.exe` 单独常驻** —— 它自检完就 `App exit(0)`（要 Electron 那侧的完整
 登录/心跳上下文）。云端网关这条是怎么挖出来的：把它单独拉起来跑一次并开 `--log-stdout=1`，
 日志直接写了 `To remote-llm: POST …/gateway/apis/v1/chat/completions`。只借它当探针，不借它当服务。
 

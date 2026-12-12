@@ -33,7 +33,7 @@ const cases = [
 
 let bad = 0;
 for (const [label, fill] of cases) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "dumate-fake-"));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "dazi-fake-"));
   fill(dir);
   process.env.DUMATE_USER_DATA = dir;
   let out, err = null;
@@ -58,7 +58,7 @@ for (const [label, fill] of cases) {
 }
 
 // Host 半段在「什么都没有」的环境里也必须挂载成功、注册成功、命令不崩
-const box = fs.mkdtempSync(path.join(os.tmpdir(), "dumate-host-empty-"));
+const box = fs.mkdtempSync(path.join(os.tmpdir(), "dazi-host-empty-"));
 process.env.DSH_HOME = box;
 process.env.DUMATE_USER_DATA = path.join(box, "no-such-app-dir");
 const { apply } = await import(pathToFileURL(path.join(ROOT, "index.js")).href + "?e=" + Date.now());
@@ -66,7 +66,7 @@ const routes = new Map();
 const cleanups = [];
 const ctx = {
   logger: { info: () => {}, warn: () => {}, error: () => {} },
-  fiber: { entry: { options: { id: "dsh-connect-dumate" } } },
+  fiber: { entry: { options: { id: "dsh-baidu-dazi-connect" } } },
   effect: fn => {
     let r; try { r = fn(); } catch (e) { bad++; console.log("  FAIL Host effect 抛了：", e.message); return; }
     if (typeof r === "function") cleanups.push(r);
@@ -82,22 +82,22 @@ const ctx = {
     registerAdapter: (list, a) => { ctx._routes = list; ctx._adapter = a; return () => {}; },
     registerConfigurableProviders: () => () => {},
     registerModelDiscovery: () => () => {},
-    listProviders: async () => [{ id: "dumate", name: "百度搭子 DuMate" }],
-    listModels: async () => ctx._adapter?.listModels?.("dumate") ?? [],
+    listProviders: async () => [{ id: "dazi", name: "百度搭子 DuMate" }],
+    listModels: async () => ctx._adapter?.listModels?.("dazi") ?? [],
   },
 };
 apply(ctx, { enabled: true });
 await new Promise(r => setTimeout(r, 2500));
 
-const listed = await ctx._adapter.listModels("dumate");
+const listed = await ctx._adapter.listModels("dazi");
 console.log(`  ${listed.length > 0 ? "ok  " : "FAIL"} 没装搭子时 listModels 仍交得出 ${listed.length} 个模型（宿主对空组会整组隐藏）`);
 if (!listed.length) bad++;
-const resolved = await ctx._adapter.resolveModel("dumate", "glm-5");
+const resolved = await ctx._adapter.resolveModel("dazi", "glm-5");
 console.log(`  ${resolved?.context?.contextWindow > 0 ? "ok  " : "FAIL"} resolveModel 给正整数窗口：${resolved?.context?.contextWindow}`);
 
 const cmdOut = await ctx._cmd.handler({ rawInput: "doctor" });
 const cmdText = String(cmdOut?.text ?? "");
-console.log(`  ${/登录|安装|没找到|兜底|不可用/.test(cmdText) ? "ok  " : "FAIL"} /dumate doctor 在空机器上说人话：${cmdText.slice(0, 90).replace(/\n/g, " / ")}`);
+console.log(`  ${/登录|安装|没找到|兜底|不可用/.test(cmdText) ? "ok  " : "FAIL"} /dazi doctor 在空机器上说人话：${cmdText.slice(0, 90).replace(/\n/g, " / ")}`);
 
 const stateJson = await (await routes.get("/api/dumate/state").resource(new Request("http://x/api/dumate/state"))).json();
 console.log(`  ${stateJson.ok === false && (stateJson.reasons ?? []).length ? "ok  " : "FAIL"} 空机器上 state 明确说 ok=false + 原因`);

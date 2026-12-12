@@ -6,7 +6,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 const HERE = path.join(import.meta.dirname, "..");
-const sandbox = fs.mkdtempSync(path.join(os.tmpdir(), "dumate-fresh-"));
+const sandbox = fs.mkdtempSync(path.join(os.tmpdir(), "dazi-fresh-"));
 process.env.APPDATA = sandbox;
 process.env.DSH_HOME = sandbox;
 
@@ -20,7 +20,7 @@ let adapter = null;
 const providers = [];
 const ctx = {
   logger: { info: () => {}, warn: () => {}, error: () => {} },
-  fiber: { entry: { options: { id: "dsh-connect-dumate" } } },
+  fiber: { entry: { options: { id: "dsh-baidu-dazi-connect" } } },
   effect: fn => {
     let r; try { r = fn(); } catch { return; }
     if (typeof r === "function") cleanups.push(r);
@@ -49,14 +49,14 @@ upstream.inspect = async (opts) => {
 
 apply(ctx, { enabled: true, mode: "auto", pollIntervalMs: 300000 });
 
-const rows = await adapter.listModels("dumate");
+const rows = await adapter.listModels("dazi");
 console.log("离线全新机器：");
 console.log("  providers        =", providers);
 console.log("  inspect 抛过      =", upstreamFails, "次");
 console.log("  listModels        =", rows.length, "个 ->", rows.map(r => r.id).join(", "));
-const info = await adapter.resolveModel("dumate", "glm-5");
+const info = await adapter.resolveModel("dazi", "glm-5");
 console.log("  resolveModel     =", JSON.stringify(info));
-const unknown = await adapter.resolveModel("dumate", "根本没这个");
+const unknown = await adapter.resolveModel("dazi", "根本没这个");
 console.log("  未知模型也不抛    =", JSON.stringify(unknown));
 
 const ok = providers.length === 1 && rows.length > 0 && info.context.contextWindow > 0 && unknown.context.contextWindow > 0;
