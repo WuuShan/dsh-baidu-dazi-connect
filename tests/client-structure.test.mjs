@@ -180,12 +180,13 @@ const t = key => String(key);
 const rendered = mount(page.Component, { t });
 assert.ok(rendered, "设置页没渲染出东西");
 const flat = JSON.stringify(rendered);
-for (const tab of ["tab.accounts", "tab.credits", "tab.models", "tab.capabilities", "tab.doctor"]) {
+for (const tab of ["tab.status", "tab.accounts", "tab.credits", "tab.models", "tab.capabilities", "tab.doctor"]) {
   assert.ok(flat.includes(tab), `分栏标签缺失：${tab}`);
 }
 
 // 假 React 不递归渲染子组件，所以分栏逐个手动调一遍
 const tabs = [
+  ["StatusTab", { t, state: null }],
   ["AccountsTab", { t, state: null, busy: false, run: async () => ({}) }],
   ["CreditsTab", { t, state: null, busy: false, error: null, run: async () => ({}), reload: async () => ({}) }],
   ["ModelsTab", { t, state: null, busy: false, run: async () => ({}) }],
@@ -194,7 +195,7 @@ const tabs = [
 ];
 // 假 React 不递归渲染子组件：先切 forcedTab 把每个分栏渲染一遍（组件才会被登记），
 // 再各自手动调一次，确认不抛、且返回节点。
-const tabKeys = { AccountsTab: "accounts", CreditsTab: "credits", ModelsTab: "models", CapabilitiesTab: "capabilities", DoctorTab: "doctor" };
+const tabKeys = { StatusTab: "status", AccountsTab: "accounts", CreditsTab: "credits", ModelsTab: "models", CapabilitiesTab: "capabilities", DoctorTab: "doctor" };
 for (const [name, props] of tabs) {
   // 设置页一次只渲染当前分栏。按**初值**把那个 tab 状态改到目标分栏，
   // 不再数 hook 序号（数序号会被组件里新增 hook 悄悄挪走）。
@@ -208,9 +209,9 @@ const rich = {
   ok: true, mode: "auto", providerId: "dazi", channelKind: "gateway", baseURL: "https://x/gateway/apis/v1",
   gatewayToken: { present: true, expiresAt: Date.now() + 3600_000, minutesLeft: 60 },
   account: "测试账号", profiles: [{ profileId: "p1", displayName: "测试账号", usable: true, active: true, selected: true }],
-  models: [{ key: "glm-5", displayName: "Glm-5", enabled: true, imageInput: false, contextInput: 1000000, realModel: "deepseek-v4.1-flash" }],
+  models: [{ key: "glm-5", displayName: "Glm-5", enabled: true, imageInput: false, contextInput: 1000000, thinkingMode: "enabled", realModel: "deepseek-v4.1-flash" }],
   credit: {
-    account: "测试账号", available: 1234.5, consumed24: 1, consumed7d: 2,
+    account: "测试账号", available: 1234.5, grantedTotal: 25000, usedTotal: 23765.5, consumed24: 1, consumed7d: 2,
     packages: [{ packageId: "a", packageType: "plan_pro", source: "buy", remain: 1000, total: 25000, expireDate: 1797265492 }],
     expiringSoon: [{ remain: 10, daysLeft: 2 }],
     bonus: { todaySigned: false, totalTimes: 1, totalPoints: 500 },
@@ -276,7 +277,7 @@ assert.ok(openedJson.includes("common.loading") || openedJson.includes("credits.
 // 有数据时再点一次：刷新按钮必须真的在（守 Panel 的完整渲染路径，不只是它没崩）
 // 按源码行喂 hook 状态，不数序号：useDumate 的槽位和 Capsule 共用计数器，
 // 加一个 useRef 就会把序号挪走（上一版就是这么误报成"按钮没了"）。
-const richState = { ok: true, account: "测试账号", credit: { available: 1234.5, consumed24h: 1, consumed7d: 2, packages: [], bonus: { todaySigned: false } }, models: [], profiles: [] };
+const richState = { ok: true, account: "测试账号", credit: { available: 1234.5, grantedTotal: 25000, usedTotal: 23765.5, consumed24h: 1, consumed7d: 2, packages: [], bonus: { todaySigned: false } }, models: [], profiles: [] };
 // 序号 seed 天生脆：组件里加一个 hook 就会把后面的槽挪走。脆可以，**脆且无声**不行 ——
 // 所以先把 hook 形状钉住，形状变了就报「形状变了」，而不是让人去查"按钮怎么没了"。
 const viewRich = renderer(pill.Component, pillProps, {}, null, { open: true, state: richState });
@@ -314,7 +315,7 @@ function collectInteractive(node, out = []) {
   for (const c of node.children ?? []) collectInteractive(c, out);
   return out;
 }
-const tabSeed = { accounts: 3, credits: 3, models: 3, capabilities: 3, doctor: 3 };
+const tabSeed = { status: 3, accounts: 3, credits: 3, models: 3, capabilities: 3, doctor: 3 };
 for (const [key] of Object.entries(tabKeys).map(([n, k]) => [k, n])) {
   const handlers = [];
   const v = renderer(page.Component, { t }, {}, null, { state: rich, tab: key });

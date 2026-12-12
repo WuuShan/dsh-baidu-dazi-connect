@@ -445,6 +445,9 @@ export function apply(ctx, config = {}) {
         contextInput: m.contextInput ?? null,
         context: m.context ?? null,
         output: m.output ?? null,
+        // 上游目录原样带出来的推理模式标记（如 thinking.mode），没给就是 null。
+        // 只做展示，不伪装成「可选档位」——个人版没有公开的切换接口。
+        thinkingMode: m.thinkingMode ?? null,
         catalogImageInput: m.imageInput === true,
         imageInput: toggles.imageInput[m.key] ?? m.imageInput ?? false,
         isRouter: upstream.isAutoRouterModel(m.key),
